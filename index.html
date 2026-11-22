@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Longevity — Aesthetic & Anti-Aging Clinic</title>
+<meta name="description" content="Longevity Medical Center, Yerevan — aesthetic & anti-aging medicine: EMFACE, EXION, EMSCULPT NEO, Morpheus8, Lumecca, IV therapy, PRP, check-up and medical tourism programs.">
+<meta name="theme-color" content="#38a4a0">
+<meta property="og:title" content="Longevity — Aesthetic & Anti-Aging Clinic">
+<meta property="og:description" content="Where Science Meets Aesthetics & Wellness. Yerevan, Armenia.">
+<meta property="og:image" content="images/clinic.jpg">
+<link rel="icon" type="image/svg+xml" href="images/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="progress" id="progress" aria-hidden="true"></div>
+
+<!-- LANGUAGE SELECTION -->
+<div class="language-screen hidden" id="languageScreen">
+  <div class="language-card">
+    <img class="language-logo" src="images/longevity-logo.webp" alt="Longevity">
+    <div class="language-kicker">Longevity Medical Center</div>
+    <h1 class="language-title" data-i18n="choose_language">Choose your language</h1>
+    <p class="language-subtitle" data-i18n="language_subtitle">Please select the language you would like to use on the website.</p>
+    <div class="language-options">
+      <button class="language-option" data-lang="ru"><strong>Русский</strong><span>Russian</span></button>
+      <button class="language-option" data-lang="en"><strong>English</strong><span>English</span></button>
+      <button class="language-option" data-lang="hy"><strong>Հայերեն</strong><span>Armenian</span></button>
+    </div>
+  </div>
+</div>
+
+<header id="header"><div class="nav">
+<a href="#top" aria-label="Longevity"><img class="logo" src="images/longevity-logo.webp" alt="Longevity — Aesthetic and Anti Aging Clinic"></a>
+<div class="header-right">
+<nav class="main-nav">
+<a href="#about" data-i18n="nav_about">About</a><a href="#technology" data-i18n="nav_technology">Technology</a><a href="#services" data-i18n="nav_services">Services</a><a href="#programs" data-i18n="nav_programs">Programs</a><a href="#faq" data-i18n="nav_faq">FAQ</a><a href="#contact" data-i18n="nav_contact">Contact</a>
+</nav>
+<div class="lang-switcher" id="langSwitcher">
+<button class="lang-current" id="langCurrent" type="button" aria-haspopup="true">EN ▾</button>
+<div class="lang-menu">
+<button type="button" data-lang="ru">Русский</button>
+<button type="button" data-lang="en">English</button>
+<button type="button" data-lang="hy">Հայերեն</button>
+</div>
+</div>
+<button class="burger" id="burger" type="button" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
+</div>
+</div>
+<div class="header-contacts">
+<a href="https://wa.me/37494238651" target="_blank" rel="noopener">WhatsApp: +374 94 238651</a>
+<a href="tel:+37494238651"><span data-i18n="phone">Phone</span>: +374 94 238651</a>
+</div>
+</header>
+
+<div class="mobile-menu" id="mobileMenu">
+  <a href="#about" data-i18n="nav_about">About</a>
+  <a href="#technology" data-i18n="nav_technology">Technology</a>
+  <a href="#services" data-i18n="nav_services">Services</a>
+  <a href="#programs" data-i18n="nav_programs">Programs</a>
+  <a href="#faq" data-i18n="nav_faq">FAQ</a>
+  <a href="#contact" data-i18n="nav_contact">Contact</a>
+  <div class="mm-contacts"><a href="tel:+37494238651">+374 94 238651</a><a href="tel:+37493507006">+374 93 50 70 06</a></div>
+</div>
+
+<main id="top">
+<section class="hero" id="hero">
+  <div class="hero-shape" aria-hidden="true"></div>
+  <div class="hero-peach" aria-hidden="true"></div>
+  <div class="hero-ring" aria-hidden="true"></div>
+  <div class="hero-ring r2" aria-hidden="true"></div>
+  <canvas id="sparkles" aria-hidden="true"></canvas>
+  <div class="hero-content">
+    <div class="eyebrow reveal" data-i18n="hero_eyebrow">Aesthetic & Anti-Aging Medicine</div>
+    <h1 class="reveal" style="--d:.1s">LONGEVITY<span class="star" aria-hidden="true"></span></h1>
+    <h2 class="reveal" style="--d:.2s" data-i18n="hero_title">Innovative Aesthetics & Anti-Aging Medicine for Global Wellness</h2>
+    <p class="reveal" style="--d:.3s" data-i18n="hero_subtitle">Where Science Meets Aesthetics & Wellness</p>
+    <div class="hero-buttons reveal" style="--d:.4s"><a class="btn primary" href="#contact"><span data-i18n="hero_button1">Book a consultation</span><span class="arr">→</span></a><a class="btn" href="#technology" data-i18n="hero_button2">Explore technologies</a></div>
+    <div class="hero-stats reveal" style="--d:.5s">
+      <div><strong data-count="8">0</strong><span data-i18n="stat_tech">technologies</span></div>
+      <div><strong data-count="11">0</strong><span data-i18n="stat_services">treatment areas</span></div>
+      <div><strong data-count="3">0</strong><span data-i18n="stat_programs">tourism programs</span></div>
+    </div>
+  </div>
+  <div class="scroll-cue" data-i18n="scroll">Scroll</div>
+</section>
+
+<div class="marquee" aria-hidden="true"><div class="marquee-track" id="marquee"></div></div>
+
+<section class="section about" id="about"><div class="inner about-grid">
+<div class="photo-wrap reveal">
+  <div class="photo-frame reveal-img"><img class="photo" src="images/clinic.jpg" alt="Longevity clinic and equipment" loading="lazy"></div>
+  <div class="photo-badge"><b>BTL</b><small data-i18n="badge">&amp; InMode certified platforms</small></div>
+</div>
+<div class="about-copy"><div class="kicker reveal" data-i18n="about_kicker">About Us</div><h2 class="section-title reveal" data-i18n="about_title">A new approach to aging.</h2>
+<p class="reveal" data-i18n="about_p1">At Longevity Medical Center, we redefine aging with cutting-edge regenerative therapies, personalized aesthetic solutions, and a holistic approach to youthfulness.</p>
+<p class="reveal" data-i18n="about_p2">Experience personalized anti-aging and aesthetic care in a luxurious, serene setting.</p>
+<div class="quote reveal" data-i18n="about_quote">“Where science meets aesthetics & wellness.”</div>
+<div class="values reveal">
+  <div class="value"><b data-i18n="v1_t">Evidence-based</b><span data-i18n="v1_d">Protocols built on clinical data</span></div>
+  <div class="value"><b data-i18n="v2_t">Personal</b><span data-i18n="v2_d">A plan for your goals and biology</span></div>
+  <div class="value"><b data-i18n="v3_t">Measurable</b><span data-i18n="v3_d">3D imaging before and after</span></div>
+</div>
+</div>
+</div></section>
+
+<section class="section tech" id="technology"><div class="inner">
+<div class="tech-head"><div><div class="kicker reveal" data-i18n="tech_kicker">Innovation Technologies We Use</div><h2 class="section-title reveal" data-i18n="tech_title">Technology with purpose.</h2></div><div><p class="lead reveal" data-i18n="tech_lead">Advanced equipment and assessment systems selected for modern aesthetic and wellness care.</p><div class="hint reveal" data-i18n="tap_hint">Tap a card to learn more</div></div></div>
+<div class="tech-grid">
+<button class="tech-card reveal" data-open="tech:emface"><span class="num">01 / BTL</span><h3>EMFACE</h3><p data-i18n="emface">Non-invasive facelift.</p><span class="more"><span data-i18n="more">Learn more</span><i></i></span></button>
+<button class="tech-card reveal" style="--d:.05s" data-open="tech:exion"><span class="num">02 / BTL</span><h3>EXION</h3><p data-i18n="exion">Skin tightening with AI precision.</p><span class="more"><span data-i18n="more">Learn more</span><i></i></span></button>
+<button class="tech-card reveal" style="--d:.1s" data-open="tech:emsculpt"><span class="num">03 / BTL</span><h3>EMSCULPT NEO</h3><p data-i18n="emsculpt">Fat loss + muscle toning.</p><span class="more"><span data-i18n="more">Learn more</span><i></i></span></button>
+<button class="tech-card reveal" style="--d:.15s" data-open="tech:limphastim"><span class="num">04 / BTL</span><h3>LIMPHASTIM</h3><p data-i18n="limphastim">Lymphatic drainage for recovery.</p><span class="more"><span data-i18n="more">Learn more</span><i></i></span></button>
+<button class="tech-card reveal" data-open="tech:lumecca"><span class="num">05 / INMODE</span><h3>LUMECCA PEAK</h3><p data-i18n="lumecca">Pigmentation & vascular clearance.</p><span class="more"><span data-i18n="more">Learn more</span><i></i></span></button>
+<button class="tech-card reveal" style="--d:.05s" data-open="tech:morpheus"><span class="num">06 / INMODE</span><h3>MORPHEUS 8</h3><p data-i18n="morpheus">Fractional RF microneedling for deep rejuvenation of face and body.</p><span class="more"><span data-i18n="more">Learn more</span><i></i></span></button>
+<button class="tech-card reveal" style="--d:.1s" data-open="tech:canfield"><span class="num">07 / DIGITAL</span><h3>CANFIELD INTELLISTUDIO</h3><p data-i18n="canfield">3D face/body mapping and high-resolution standardized imaging.</p><span class="more"><span data-i18n="more">Learn more</span><i></i></span></button>
+<button class="tech-card reveal" style="--d:.15s" data-open="tech:platforms"><span class="num">08 / PLATFORMS</span><h3>BTL & INMODE</h3><p data-i18n="platforms">Advanced platforms for aesthetic and wellness procedures.</p><span class="more"><span data-i18n="more">Learn more</span><i></i></span></button>
+</div></div></section>
+
+<section class="section feature" id="services"><div class="inner feature-grid">
+<div class="feature-image-wrap reveal-img"><img class="feature-image" id="parallaxImg" src="images/equipment.jpg" alt="Longevity medical equipment" loading="lazy"></div>
+<div class="feature-copy"><div class="kicker reveal" data-i18n="innovation_kicker">Innovation at Every Step</div><h2 class="section-title reveal" data-i18n="innovation_title">Personalized from diagnosis to recovery.</h2>
+<p class="reveal" data-i18n="innovation_text">Our approach combines diagnostics, advanced therapies, aesthetic medicine and wellness programs.</p>
+<div class="hint reveal" data-i18n="tap_hint2">Choose a service to see the details</div>
+<div class="services reveal" id="servicesList"></div>
+</div>
+</div></section>
+
+<section class="section process" id="process"><div class="inner">
+<div class="kicker reveal" data-i18n="process_kicker">How it works</div>
+<h2 class="section-title reveal" data-i18n="process_title">Your path to results.</h2>
+<div class="steps" id="steps">
+  <div class="step reveal"><div class="step-dot">1</div><h3 data-i18n="s1_t">Consultation</h3><p data-i18n="s1_d">A doctor listens to your goals, studies your history and answers every question.</p></div>
+  <div class="step reveal" style="--d:.1s"><div class="step-dot">2</div><h3 data-i18n="s2_t">Diagnostics</h3><p data-i18n="s2_d">3D imaging, lab tests and, if needed, genetic testing give an objective starting point.</p></div>
+  <div class="step reveal" style="--d:.2s"><div class="step-dot">3</div><h3 data-i18n="s3_t">Personal plan</h3><p data-i18n="s3_d">We combine devices, injectables and wellness therapies into one protocol for you.</p></div>
+  <div class="step reveal" style="--d:.3s"><div class="step-dot">4</div><h3 data-i18n="s4_t">Results & care</h3><p data-i18n="s4_d">Progress is measured with repeat imaging; we support you after the course, including remotely.</p></div>
+</div>
+</div></section>
+
+<section class="section packages" id="programs"><div class="inner"><div class="kicker reveal" data-i18n="packages_kicker">Medical Tourism Packages</div><h2 class="section-title reveal" data-i18n="packages_title">Tailored programs for international clients.</h2>
+<div class="package-grid">
+<button class="package reveal" data-open="pkg:detox"><span class="days"><span data-i18n="days5">5 DAYS</span><span class="tag" data-i18n="tag_detox">Reset</span></span><h3>Longevity Executive Detox</h3><p data-i18n="detox">Diagnostics + IV + anti-inflammatory protocols.</p><span class="more"><span data-i18n="program_more">View program</span><i></i></span></button>
+<button class="package featured reveal" style="--d:.1s" data-open="pkg:platinum"><span class="days"><span data-i18n="days7">7 DAYS</span><span class="tag" data-i18n="tag_platinum">Signature</span></span><h3>Aesthetic Platinum Program</h3><p data-i18n="platinum">Face rejuvenation + wellness recovery.</p><span class="more"><span data-i18n="program_more">View program</span><i></i></span></button>
+<button class="package reveal" style="--d:.2s" data-open="pkg:biohack"><span class="days"><span data-i18n="days3">3 DAYS</span><span class="tag" data-i18n="tag_biohack">Energy</span></span><h3>Biohacking Starter</h3><p data-i18n="biohack">NAD+, peptide therapy and mitochondrial boost.</p><span class="more"><span data-i18n="program_more">View program</span><i></i></span></button>
+</div></div></section>
+
+<section class="section faq" id="faq"><div class="inner faq-grid">
+<div><div class="kicker reveal" data-i18n="faq_kicker">FAQ</div><h2 class="section-title reveal" data-i18n="faq_title">Questions we hear most.</h2><p class="lead reveal" data-i18n="faq_lead">Didn't find your answer? Write to us on WhatsApp — we reply quickly.</p></div>
+<div class="faq-list reveal" id="faqList"></div>
+</div></section>
+
+<section class="section contact" id="contact"><div class="inner contact-grid">
+<div><div class="kicker reveal" data-i18n="contact_kicker">Contact</div><h2 class="section-title reveal" data-i18n="contact_title">Do you have any questions?</h2><div class="contact-card reveal">
+<a class="contact-item" href="https://wa.me/37494238651" target="_blank" rel="noopener"><span data-i18n="whatsapp">WhatsApp</span><strong>+374 94 238651</strong></a>
+<div class="contact-item"><span data-i18n="phone">Phone</span><strong><a href="tel:+37493507006">+374 93 50 70 06</a> · <a href="tel:+37494238651">+374 94 23 86 51</a></strong></div>
+<a class="contact-item" href="mailto:goharpetrossian@yahoo.com"><span data-i18n="email">Email</span><strong>goharpetrossian@yahoo.com</strong></a>
+<a class="contact-item" href="https://www.google.com/maps/search/?api=1&query=21+Paronyan+Street,+Yerevan,+Armenia" target="_blank" rel="noopener"><span data-i18n="address">Address</span><strong data-i18n="address_value">21 Paronyan Street, Yerevan, Armenia</strong></a>
+</div>
+<div class="map reveal"><iframe title="Map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=21+Paronyan+Street,+Yerevan,+Armenia&output=embed"></iframe></div>
+</div>
+<form class="form reveal" id="contactForm" novalidate>
+<div class="form-title" data-i18n="form_title">Book a consultation</div>
+<input name="name" autocomplete="name" data-i18n-placeholder="name_placeholder" placeholder="Your name" required>
+<input name="email" type="email" autocomplete="email" data-i18n-placeholder="email_placeholder" placeholder="Your email">
+<input name="phone" type="tel" autocomplete="tel" data-i18n-placeholder="phone_placeholder" placeholder="Your phone" required>
+<select name="service" id="serviceSelect" aria-label="Service"></select>
+<textarea name="message" data-i18n-placeholder="message_placeholder" placeholder="Your message"></textarea>
+<div class="form-actions">
+  <button type="submit" class="btn wa" data-via="wa"><span data-i18n="send_wa">Send via WhatsApp</span></button>
+  <button type="button" class="btn primary" data-via="mail"><span data-i18n="send_mail">Send by email</span></button>
+</div>
+<p class="form-note" data-i18n="form_note">Your request opens in WhatsApp or your mail app — just press “send”.</p>
+</form>
+</div></section>
+</main>
+
+<footer><div class="footer-inner"><img class="footer-logo" src="images/longevity-logo.webp" alt="Longevity" loading="lazy">
+<div class="footer-links"><a href="#technology" data-i18n="nav_technology">Technology</a><a href="#services" data-i18n="nav_services">Services</a><a href="#programs" data-i18n="nav_programs">Programs</a><a href="#contact" data-i18n="nav_contact">Contact</a></div>
+<div><div data-i18n="footer_tagline">Innovative Aesthetics & Anti-Aging Medicine</div><div class="copyright" data-i18n="copyright">© 2026 Longevity Medical Center</div></div></div>
+<p class="disclaimer" data-i18n="disclaimer">The information on this website is for general reference and is not a medical offer. Results vary individually. Procedures are performed after a consultation with a doctor; contraindications apply.</p>
+</footer>
+
+<a class="float-wa" href="https://wa.me/37494238651" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 32 32"><path d="M16.04 3C9.08 3 3.44 8.64 3.44 15.6c0 2.22.58 4.39 1.69 6.3L3.33 28.5l6.77-1.77a12.55 12.55 0 0 0 5.94 1.51h.01c6.95 0 12.6-5.64 12.6-12.6 0-3.36-1.31-6.53-3.69-8.9A12.5 12.5 0 0 0 16.04 3Zm0 23.06h-.01a10.4 10.4 0 0 1-5.31-1.46l-.38-.23-4.02 1.05 1.07-3.92-.25-.4a10.42 10.42 0 0 1-1.6-5.5c0-5.76 4.69-10.45 10.46-10.45 2.79 0 5.41 1.09 7.39 3.07a10.38 10.38 0 0 1 3.06 7.39c0 5.77-4.69 10.45-10.41 10.45Zm5.73-7.82c-.31-.16-1.86-.92-2.15-1.02-.29-.11-.5-.16-.71.16-.21.31-.81 1.02-1 1.23-.18.21-.37.24-.68.08-.31-.16-1.33-.49-2.53-1.56-.93-.83-1.57-1.86-1.75-2.17-.18-.31-.02-.48.14-.64.14-.14.31-.37.47-.55.16-.18.21-.31.31-.52.1-.21.05-.39-.03-.55-.08-.16-.71-1.71-.97-2.34-.26-.61-.52-.53-.71-.54h-.6c-.21 0-.55.08-.84.39-.29.31-1.1 1.07-1.1 2.62 0 1.55 1.13 3.04 1.28 3.25.16.21 2.22 3.39 5.38 4.75.75.32 1.34.52 1.8.66.75.24 1.44.21 1.98.13.6-.09 1.86-.76 2.12-1.5.26-.73.26-1.36.18-1.5-.08-.13-.29-.21-.6-.37Z"/></svg></a>
+<button class="to-top" id="toTop" type="button" aria-label="Back to top"></button>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle" aria-hidden="true">
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-panel" id="modalPanel" tabindex="-1">
+    <button class="modal-close" type="button" data-close aria-label="Close"></button>
+    <div class="modal-hero"><div class="m-brand" id="mBrand"></div><h3 class="m-title" id="mTitle"></h3><p class="m-tagline" id="mTagline"></p></div>
+    <div class="modal-body" id="mBody"></div>
+    <div class="modal-nav"><button type="button" id="mPrev">← <span id="mPrevLabel"></span></button><button type="button" id="mNext"><span id="mNextLabel"></span> →</button></div>
+  </div>
+</div>
+
+<script src="js/i18n.js"></script>
+<script src="js/content.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
