@@ -151,6 +151,9 @@ def read_wikipedia(url: str) -> Document | None:
     resp = httpx.get(f"https://{host}/w/api.php", timeout=30, headers={"User-Agent": HONEST_UA},
                      params={"action": "query", "prop": "extracts", "explaintext": "1", "redirects": "1",
                              "format": "json", "formatversion": "2", "titles": title})
+    if resp.status_code in (403, 429):
+        raise ValueError(f"Википедия не пускает с этого подключения (HTTP {resp.status_code}). "
+                         "Сохраните статью как файл (Ctrl+S) и добавьте его.")
     resp.raise_for_status()
     pages = resp.json().get("query", {}).get("pages", [])
     if not pages or pages[0].get("missing") or not pages[0].get("extract"):

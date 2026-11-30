@@ -120,5 +120,7 @@ def test_agent_answers_from_knowledge(app, fake_ollama, tmp_path):
 def test_real_web_page():
     from jarvis.knowledge.extract import read_url
 
-    doc = read_url("https://ru.wikipedia.org/wiki/Закон_Ома")
-    assert "сопротивлен" in doc.text.lower() and len(doc.text) > 2000, doc.title
+    # Wikipedia refuses GitHub's data-centre IPs (403 even for its API), so CI reads another real site.
+    doc = read_url("https://docs.python.org/3/tutorial/introduction.html")
+    assert "python" in doc.text.lower() and len(doc.text) > 2000, doc.title
+    assert "Introduction" in doc.title

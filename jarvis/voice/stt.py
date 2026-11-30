@@ -160,7 +160,16 @@ class WhisperSTT:
             data, language=language or self.language, beam_size=self.beam_size or 1, vad_filter=False,
             condition_on_previous_text=False, without_timestamps=True, hotwords=self.hotwords,
         )
-        return " ".join(s.text.strip() for s in segments).strip()
+        kept = []
+        for seg in segments:
+            # Whisper invents text over silence/noise; such segments have low confidence and a high
+            # "no speech" probability. Dropping them beats executing a hallucinated command.
+            if seg.no_speech_prob > 0.6 and seg.avg_logprob < -0.7:
+                log.info("Dropped unreliable segment %r (no_speech=%.2f, logprob=%.2f)",
+                         seg.text, seg.no_speech_prob, seg.avg_logprob)
+                continue
+            kept.append(seg.text.strip())
+        return " ".join(kept).strip()
 
     def unload(self) -> None:
         with self._lock:

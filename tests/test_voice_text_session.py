@@ -54,6 +54,7 @@ def test_stop_phrases(text, expected):
 def test_helpers():
     assert normalize("  Ёлка,  ПРИВЕТ!! ") == "елка привет"
     assert is_noise_transcript("Продолжение следует...") and is_noise_transcript("") and not is_noise_transcript("открой ворд")
+    assert is_noise_transcript("Добро пожаловать на наш канал!") and is_noise_transcript("Подписывайтесь на канал")
     assert detect_language("My hobbies are football and chess.") == "en"
     assert detect_language("Мои хобби — футбол") == "ru"
     assert clean_for_speech("**Итог:** см. [док](http://x.y) и `код`\n- пункт") == "Итог: см. док и код пункт"
