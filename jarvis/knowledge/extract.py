@@ -139,9 +139,31 @@ def read_youtube(url: str) -> Document:
     return Document(title, text, "youtube", url)
 
 
+def read_wikipedia(url: str) -> Document | None:
+    """Wikipedia articles through the official API: clean article text, no menus (and no scraping blocks)."""
+    from urllib.parse import unquote
+
+    u = urlparse(url)
+    host = (u.hostname or "").lower()
+    if not host.endswith("wikipedia.org") or not u.path.startswith("/wiki/"):
+        return None
+    title = unquote(u.path[len("/wiki/"):]).replace("_", " ")
+    resp = httpx.get(f"https://{host}/w/api.php", timeout=30, headers={"User-Agent": HONEST_UA},
+                     params={"action": "query", "prop": "extracts", "explaintext": "1", "redirects": "1",
+                             "format": "json", "formatversion": "2", "titles": title})
+    resp.raise_for_status()
+    pages = resp.json().get("query", {}).get("pages", [])
+    if not pages or pages[0].get("missing") or not pages[0].get("extract"):
+        raise ValueError(f"Статья «{title}» не найдена в Википедии")
+    return Document(pages[0].get("title", title), pages[0]["extract"], "web", url)
+
+
 def read_url(url: str) -> Document:
     if youtube_id(url):
         return read_youtube(url)
+    wiki = read_wikipedia(url) if "wikipedia.org/wiki/" in url else None
+    if wiki is not None:
+        return wiki
     from jarvis.browser.web import UA, normalize_url
 
     url = normalize_url(url)
