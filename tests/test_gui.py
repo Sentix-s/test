@@ -129,7 +129,7 @@ def test_voice_page_saves_settings(qapp, window, paths):
 
 
 def test_pages_render(qapp, window):
-    for i in range(4):
+    for i in range(window.stack.count()):
         window.show_page(i)
         qapp.processEvents()
         assert not window.grab().isNull()
@@ -156,3 +156,50 @@ def test_setup_wizard_pulls_model(qapp, settings, paths, fake_ollama):
     assert wait_all(10)
     wz.deleteLater()
     qapp.processEvents()
+
+
+def test_import_custom_voice(qapp, window, tmp_path):
+    import json as _json
+    from voice_helpers import MODELS
+
+    src = MODELS / "voices" / "ru_RU-irina-medium.onnx"
+    if not src.exists():
+        pytest.skip("test voice not downloaded")
+    import shutil
+    mine = tmp_path / "Мой голос.onnx"
+    shutil.copyfile(src, mine)
+    shutil.copyfile(str(src) + ".json", str(mine) + ".json")
+    page = window.voice_page
+    vid = page.import_voice_file(str(mine))
+    assert vid and vid.startswith("custom-") and page.voice.currentData() == vid
+    assert page.store.voice_installed(vid)
+    from jarvis.voice.tts import PiperTTS  # the imported voice really speaks
+    assert PiperTTS(page.store, vid, auto_download=False).synthesize("Проверка своего голоса.") is not None
+    bad = tmp_path / "bad.onnx"
+    bad.write_bytes(b"x")
+    assert page.import_voice_file(str(bad)) is None and "Не удалось" in page.msg.text()
+    (tmp_path / "bad.onnx.json").write_text(_json.dumps({"x": 1}))
+    assert page.import_voice_file(str(bad)) is None and "Piper" in page.msg.text()
+
+
+def test_switch_model(qapp, window, fake_ollama, paths):
+    from jarvis.settings import load_settings
+
+    fake_ollama.models = ["qwen3:8b", "qwen3:14b"]
+    window.ctl.power_on()
+    assert pump(qapp, lambda: window.ctl.power == "on")
+    window.ctl.switch_model("qwen3:14b")
+    assert pump(qapp, lambda: window.ctl.app.model == "qwen3:14b" and window.ctl.power == "on")
+    assert "qwen3:8b" not in fake_ollama.loaded and "qwen3:14b" in fake_ollama.loaded  # old one unloaded
+    assert load_settings(paths.settings_file).ai.model == "qwen3:14b"
+
+
+def test_knowledge_page_import(qapp, window, fake_ollama, tmp_path):
+    (tmp_path / "Физика.txt").write_text("Закон Ома: сила тока равна напряжению, делённому на сопротивление. " * 3,
+                                         encoding="utf-8")
+    page = window.knowledge_page
+    page.enqueue("file", str(tmp_path / "Физика.txt"))
+    page.enqueue("file", str(tmp_path / "нет-такого.pdf"))
+    assert pump(qapp, lambda: not page._busy and not page._queue and page.table.rowCount() == 1, 15)
+    assert page.table.item(0, 0).text() == "Физика" and "bge-m3" in fake_ollama.models
+    assert "Не получилось" in page.status.text()  # the missing file was reported, the queue went on

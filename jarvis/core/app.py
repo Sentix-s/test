@@ -53,6 +53,9 @@ class JarvisApp:
         self.audit = AuditLog(self.db)
         self.llm = llm or OllamaClient(settings.ai.host, settings.ai.request_timeout, settings.ai.connect_timeout)
         self.registry = register_builtin_tools(ToolRegistry())
+        from jarvis.knowledge import KnowledgeBase
+
+        self.knowledge = KnowledgeBase(self.db, self.llm, settings.knowledge)
         self.permissions = PermissionManager(settings.security, confirm)
         self.model: str | None = None
         self.agent: Agent | None = None
@@ -108,6 +111,7 @@ class JarvisApp:
                 backend=self.llm, registry=self.registry, permissions=self.permissions,
                 conversations=self.conversations, facts=self.facts, audit=self.audit,
                 ai_settings=self.settings.ai, memory_settings=self.settings.memory, model=self.model,
+                services={"knowledge": self.knowledge}, system_prompt_extra=self.knowledge.prompt_hint,
             )
         except JarvisError as exc:
             self._set_state(AppState.ERROR, error=str(exc))

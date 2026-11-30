@@ -57,6 +57,27 @@ MIGRATIONS: list[str] = [
     );
     CREATE INDEX idx_audit_ts ON audit_log(ts);
     """,
+    # 2: knowledge base (documents split into fragments with embedding vectors)
+    """
+    CREATE TABLE kb_sources (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        title       TEXT NOT NULL,
+        kind        TEXT NOT NULL,
+        location    TEXT NOT NULL,
+        added_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+        chunks      INTEGER NOT NULL DEFAULT 0,
+        chars       INTEGER NOT NULL DEFAULT 0,
+        embed_model TEXT NOT NULL
+    );
+    CREATE TABLE kb_chunks (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        source_id   INTEGER NOT NULL REFERENCES kb_sources(id) ON DELETE CASCADE,
+        ord         INTEGER NOT NULL,
+        text        TEXT NOT NULL,
+        embedding   BLOB NOT NULL
+    );
+    CREATE INDEX idx_kb_chunks_source ON kb_chunks(source_id);
+    """,
 ]
 
 

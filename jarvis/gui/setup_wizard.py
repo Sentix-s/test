@@ -245,7 +245,7 @@ class SetupWizard(QDialog):
                         log.warning("CUDA libraries download failed: %s", exc)
                 _dev, _ct, model = resolve_device(v.stt_device, v.stt_model)
                 self._emit(2, "work", f"модель распознавания речи {model}…")
-                store.ensure_whisper(model)
+                store.ensure_whisper(model, bytes_progress=lambda _l, d, t: self._sig.progress.emit(2, d, t))
                 self._emit(2, "ok", "голос и распознавание установлены")
             except Exception as exc:  # noqa: BLE001
                 self._emit(2, "fail", f"ошибка: {exc}")

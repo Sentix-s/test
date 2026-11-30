@@ -136,6 +136,14 @@ class OllamaClient:
         except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
             raise LLMUnavailableError(self._unavailable_msg()) from exc
 
+    def embed(self, model: str, inputs: list[str], keep_alive: str = "5m") -> list[list[float]]:
+        """Embedding vectors for texts (POST /api/embed)."""
+        resp = self._request("POST", "/api/embed", json={"model": model, "input": inputs, "keep_alive": keep_alive})
+        vectors = resp.json().get("embeddings") or []
+        if len(vectors) != len(inputs):
+            raise LLMError(f"Ollama вернула {len(vectors)} векторов вместо {len(inputs)}")
+        return vectors
+
     # ------------------------------------------------------------------ chat
     def chat_stream(
         self,

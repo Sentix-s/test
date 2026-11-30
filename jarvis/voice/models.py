@@ -18,7 +18,7 @@ import tarfile
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
+from typing import Any, Callable
 
 import httpx
 
@@ -88,6 +88,34 @@ def _download(url: str, dest: Path, label: str, progress: Progress | None, timeo
         raise
 
 
+def _progress_tqdm(label: str, text: Callable[[str], None] | None, cb: Progress | None) -> Any:
+    """A tqdm replacement for huggingface_hub that reports bytes to our callbacks instead of a console
+    (JARVIS.exe has no console, and the user wants to see percentages in the window)."""
+    from tqdm.auto import tqdm as _tqdm
+
+    class _T(_tqdm):  # type: ignore[misc, valid-type]
+        def __init__(self, *a: Any, **kw: Any) -> None:
+            kw["disable"] = False
+            kw["file"] = open(os.devnull, "w", encoding="utf-8")  # noqa: SIM115
+            super().__init__(*a, **kw)
+            self._last_pct = -1
+
+        def update(self, n: float | None = 1) -> bool | None:
+            r = super().update(n)
+            total = int(self.total or 0)
+            if total > 10_000_000 and self.unit == "B":  # the model file, not the file counter
+                pct = int(self.n * 100 / total)
+                if pct != self._last_pct:
+                    self._last_pct = pct
+                    if cb:
+                        cb(label, int(self.n), total)
+                    if text:
+                        text(f"Скачивание модели распознавания речи: {pct}% из {total / 2**20:.0f} МБ")
+            return r
+
+    return _T
+
+
 class ModelStore:
     def __init__(self, root: Path) -> None:
         self.root = root
@@ -109,6 +137,37 @@ class ModelStore:
     def voice_installed(self, voice_id: str) -> bool:
         p = self.voice_path(voice_id)
         return p.exists() and Path(str(p) + ".json").exists()
+
+    def import_voice(self, onnx_path: Path, name: str | None = None) -> str:
+        """Copy a Piper voice (.onnx + .onnx.json next to it) into the voices folder; returns its id."""
+        import json
+        import shutil
+
+        onnx_path = Path(onnx_path)
+        cfg = Path(str(onnx_path) + ".json")
+        if not cfg.exists():
+            alt = onnx_path.with_suffix(".json")
+            cfg = alt if alt.exists() else cfg
+        if onnx_path.suffix.lower() != ".onnx" or not onnx_path.exists():
+            raise ValueError("Нужен файл голоса Piper с расширением .onnx")
+        if not cfg.exists():
+            raise ValueError(f"Рядом с {onnx_path.name} нет файла настроек {onnx_path.name}.json")
+        try:
+            data = json.loads(cfg.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"Файл {cfg.name} повреждён: {exc}") from exc
+        if "audio" not in data or "phoneme_id_map" not in data:
+            raise ValueError(f"{cfg.name} не похож на настройки голоса Piper")
+        voice_id = "custom-" + "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in (name or onnx_path.stem))
+        self.voices_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(onnx_path, self.voices_dir / f"{voice_id}.onnx")
+        shutil.copyfile(cfg, self.voices_dir / f"{voice_id}.onnx.json")
+        return voice_id
+
+    def remove_voice(self, voice_id: str) -> None:
+        for p in (self.voices_dir / f"{voice_id}.onnx", self.voices_dir / f"{voice_id}.onnx.json"):
+            if p.exists():
+                p.unlink()
 
     def installed_voices(self) -> list[str]:
         if not self.voices_dir.exists():
@@ -179,7 +238,8 @@ class ModelStore:
         return wake, self.wakeword_dir / OWW_SHARED[0], self.wakeword_dir / OWW_SHARED[1]
 
     # ------------------------------------------------------------------ whisper
-    def ensure_whisper(self, model: str, progress: Callable[[str], None] | None = None) -> str:
+    def ensure_whisper(self, model: str, progress: Callable[[str], None] | None = None,
+                       bytes_progress: Progress | None = None) -> str:
         """Download a faster-whisper model into the store; returns its local directory."""
         if Path(model).is_dir():
             return model
@@ -196,7 +256,8 @@ class ModelStore:
             try:
                 if progress:
                     progress(f"Скачивание модели распознавания речи {model} ({host})…")
-                snapshot_download(repo, local_dir=str(local), allow_patterns=allow, endpoint=host)
+                snapshot_download(repo, local_dir=str(local), allow_patterns=allow, endpoint=host,
+                                  tqdm_class=_progress_tqdm(f"Whisper {model}", progress, bytes_progress))
                 if (local / "model.bin").exists():
                     return str(local)
             except Exception as exc:  # noqa: BLE001 - huggingface_hub raises many types

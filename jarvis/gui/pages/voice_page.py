@@ -56,7 +56,10 @@ class VoicePage(QWidget):
         play.clicked.connect(lambda: self._preview(self.voice.currentData(), PREVIEW_RU))
         play_en = QPushButton("▶")
         play_en.clicked.connect(lambda: self.voice_en.currentData() and self._preview(self.voice_en.currentData(), PREVIEW_EN))
-        form.addRow("Голос JARVIS", self._row(self.voice, play))
+        add_voice = QPushButton("＋ Свой голос…")
+        add_voice.setToolTip("Добавить голос Piper из файла .onnx (рядом должен лежать .onnx.json)")
+        add_voice.clicked.connect(self._import_voice)
+        form.addRow("Голос JARVIS", self._row(self.voice, play, add_voice))
         form.addRow("Для английского текста", self._row(self.voice_en, play_en))
 
         self.speed = self._slider(50, 200, int(v.tts_speed * 100))
@@ -109,11 +112,18 @@ class VoicePage(QWidget):
         form.addRow("Динамики", self.out)
 
         self.stt_model = QComboBox()
-        for label, val in [("Авто (видеокарта: large-v3-turbo, иначе small)", "auto"), ("small — быстро", "small"),
-                           ("medium", "medium"), ("large-v3-turbo — лучшее качество", "large-v3-turbo")]:
+        for label, val in [("Авто (видеокарта: large-v3-turbo, иначе small)", "auto"), ("small — быстро, для процессора", "small"),
+                           ("medium", "medium"), ("large-v3-turbo — быстро и точно (видеокарта)", "large-v3-turbo"),
+                           ("large-v3 — максимальная точность, медленнее (~3 ГБ видеопамяти)", "large-v3")]:
             self.stt_model.addItem(label, val)
         self._select(self.stt_model, v.stt_model)
         form.addRow("Распознавание речи", self.stt_model)
+        self.pause = self._slider(5, 25, int(v.end_silence_ms / 100))
+        self.pause_label = QLabel()
+        self.pause.valueChanged.connect(lambda x: self.pause_label.setText(f"{x / 10:.1f} с"))
+        self.pause.valueChanged.emit(self.pause.value())
+        self.pause.setToolTip("Сколько тишины считать концом фразы. Если JARVIS обрывает вас на полуслове — увеличьте.")
+        form.addRow("Конец фразы после паузы", self._row(self.pause, self.pause_label))
         root.addLayout(form)
 
         # ---- GPU acceleration for speech recognition
@@ -158,6 +168,27 @@ class VoicePage(QWidget):
         idx = combo.findData(value)
         if idx >= 0:
             combo.setCurrentIndex(idx)
+
+    def _import_voice(self) -> None:
+        from PySide6.QtWidgets import QFileDialog
+
+        path, _ = QFileDialog.getOpenFileName(self, "Голос Piper (.onnx)", "", "Голос Piper (*.onnx)")
+        if path:
+            self.import_voice_file(path)
+
+    def import_voice_file(self, path: str) -> str | None:
+        from pathlib import Path
+
+        try:
+            vid = self.store.import_voice(Path(path))
+        except (ValueError, OSError) as exc:
+            self.msg.setText(f"Не удалось добавить голос: {exc}")
+            return None
+        if self.voice.findData(vid) < 0:
+            self.voice.addItem(f"{vid} (свой)", vid)
+        self.voice.setCurrentIndex(self.voice.findData(vid))
+        self.msg.setText(f"Голос {vid} добавлен. Нажмите «Прослушать», затем «Сохранить и применить».")
+        return vid
 
     def _refresh_gpu(self) -> None:
         from jarvis.voice import cuda_libs
@@ -241,6 +272,7 @@ class VoicePage(QWidget):
         v.input_device = self.mic.currentData() or None
         v.output_device = self.out.currentData() or None
         v.stt_model = self.stt_model.currentData()
+        v.end_silence_ms = self.pause.value() * 100
         self.ctl.save_settings()
         self.ctl.restart_voice()
         self.msg.setText("Сохранено. Голосовой модуль перезапускается с новыми настройками.")

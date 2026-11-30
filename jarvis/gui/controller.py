@@ -112,6 +112,31 @@ class Controller(QObject):
             self.status.emit("Выключен. Микрофон закрыт, модель выгружена из памяти.")
         return self._bg(work, "power-off")
 
+    def switch_model(self, name: str) -> None:
+        """Use another Ollama model right away (old one is unloaded from VRAM first)."""
+        self.settings.ai.model = name
+        self.save_settings()
+        if self.power != "on":
+            return
+
+        def work() -> None:
+            self.status.emit(f"Смена модели на {name}…")
+            self._stop_voice()
+            self.app.stop()
+            self._set_power("off")
+            self.app.settings.ai.model = name
+            self._set_power("starting")
+            try:
+                self.app.start(progress=self.status.emit)
+                self._set_power("on")
+                self.status.emit(f"Готов · {self.app.model}")
+                if self.settings.voice.enabled:
+                    self._start_voice()
+            except JarvisError as exc:
+                self._set_power("error")
+                self.error.emit(str(exc))
+        self._bg(work, "switch-model")
+
     def toggle_power(self) -> None:
         if self.power in ("on", "starting"):
             self.power_off()

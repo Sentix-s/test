@@ -96,7 +96,7 @@ def resolve_device(device: str, model: str) -> tuple[str, str, str]:
 
 class WhisperSTT:
     def __init__(self, store: ModelStore, model: str = "auto", device: str = "auto", language: str = "ru",
-                 beam_size: int = 1, cpu_threads: int = 4, progress: Callable[[str], None] | None = None,
+                 beam_size: int | None = None, cpu_threads: int = 4, progress: Callable[[str], None] | None = None,
                  hotwords: list[str] | None = None) -> None:
         self.store = store
         self.requested_model = model
@@ -140,7 +140,9 @@ class WhisperSTT:
                     path = self.store.ensure_whisper(model, self.progress)
                 self._model = WhisperModel(path, device=device, compute_type=compute, cpu_threads=self.cpu_threads)
             self.device, self.model_name = device, model
-            log.info("Whisper %s loaded on %s (%s)", model, device, compute)
+            if self.beam_size is None:  # accurate beam search on the GPU, fast greedy decoding on the CPU
+                self.beam_size = 5 if device == "cuda" else 1
+            log.info("Whisper %s loaded on %s (%s), beam %s", model, device, compute, self.beam_size)
 
     def transcribe(self, audio: Any, max_seconds: float | None = None, language: str | None = None) -> str:
         """``audio``: 16 kHz mono int16 or float32 numpy array."""
@@ -155,7 +157,7 @@ class WhisperSTT:
         # Whisper tends to drop the first word (often the wake word) when speech starts at sample 0.
         data = np.concatenate([np.zeros(int(16000 * LEAD_SILENCE_S), dtype=np.float32), data.astype(np.float32)])
         segments, _info = self._model.transcribe(
-            data, language=language or self.language, beam_size=self.beam_size, vad_filter=False,
+            data, language=language or self.language, beam_size=self.beam_size or 1, vad_filter=False,
             condition_on_previous_text=False, without_timestamps=True, hotwords=self.hotwords,
         )
         return " ".join(s.text.strip() for s in segments).strip()

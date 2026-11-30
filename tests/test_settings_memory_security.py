@@ -37,7 +37,8 @@ def test_invalid_settings(tmp_path, content):
 
 def test_conversation_store(tmp_path):
     db = Database(tmp_path / "j.db")
-    assert db.schema_version == 1
+    from jarvis.memory.database import MIGRATIONS
+    assert db.schema_version == len(MIGRATIONS)
     store = ConversationStore(db)
     cid = store.create()
     store.add_message(cid, Message("user", "Привет"))

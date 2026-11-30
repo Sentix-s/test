@@ -49,6 +49,7 @@ def _build_parser() -> argparse.ArgumentParser:
     setup = sub.add_parser("setup", help="скачать модель в Ollama")
     setup.add_argument("--model", dest="setup_model", help="какую модель скачать")
     sub.add_parser("config", help="показать пути и действующие настройки")
+    sub.add_parser("selftest", help="проверить, что все компоненты загружаются")
     gui = sub.add_parser("gui", help="графическое приложение (по умолчанию для JARVIS.exe)")
     gui.add_argument("--minimized", action="store_true", help="запустить свёрнутым в трей")
     gui.add_argument("--setup", action="store_true", help="открыть мастер настройки")
@@ -106,6 +107,10 @@ def _main(argv: list[str] | None = None) -> int:
         from jarvis.gui.app import run_gui
         return run_gui(minimized=getattr(args, "minimized", False), force_setup=getattr(args, "setup", False),
                        smoke=getattr(args, "smoke", False))
+
+    if command == "selftest":
+        from jarvis.cli.selftest import run
+        return run(console)
 
     if command == "config":
         import yaml

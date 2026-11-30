@@ -33,6 +33,7 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
           JARVIS_TEST_NET: ${{ runner.os == 'Windows' && '1' || '0' }}
+          JARVIS_TEST_DESKTOP: ${{ runner.os == 'Windows' && '1' || '0' }}
 
   # Voice on a clean Windows machine with real models from HuggingFace:
   # every catalog voice URL, Piper synthesis, Whisper recognition, wake word.
@@ -86,6 +87,10 @@ jobs:
           $p.WaitForExit()
           Write-Host "installer exit code: $($p.ExitCode)"
           "$env:LOCALAPPDATA\Programs\Ollama" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+      - name: Recommended models exist in the Ollama library
+        run: |
+          python -m pip install httpx --quiet
+          python scripts/check_models.py
       - name: First launch (runs install.ps1) and one question
         shell: cmd
         run: |
@@ -125,6 +130,8 @@ jobs:
         run: |
           $app = "packaging\dist\JARVIS"
           & "$app\jarvis-cli.exe" --version
+          & "$app\jarvis-cli.exe" selftest
+          if ($LASTEXITCODE -ne 0) { throw "bundled components missing (selftest)" }
           & "$app\jarvis-cli.exe" --home "$env:RUNNER_TEMP\fh" say "Проверка установленной версии." --out "$env:RUNNER_TEMP\f.wav"
           if ($LASTEXITCODE -ne 0) { throw "say failed" }
           # The windowed exe has no console (sys.stdout is None): it must still download a Whisper model

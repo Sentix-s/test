@@ -14,6 +14,7 @@ from jarvis.gui.controller import ConfirmTicket, Controller
 from jarvis.gui.core_widget import CoreWidget
 from jarvis.gui.icon import app_icon
 from jarvis.gui.pages.main_page import VOICE_LABELS, MainPage
+from jarvis.gui.pages.knowledge_page import KnowledgePage
 from jarvis.gui.pages.models_page import ModelsPage
 from jarvis.gui.pages.system_page import SystemPage
 from jarvis.gui.pages.voice_page import VoicePage
@@ -104,9 +105,11 @@ class MainWindow(QMainWindow):
         self.voice_page = VoicePage(ctl)
         self.models_page = ModelsPage(ctl)
         self.system_page = SystemPage(ctl)
+        self.knowledge_page = KnowledgePage(ctl)
         self.nav: list[QPushButton] = []
         for i, (name, page) in enumerate([("◉  Главная", self.main_page), ("🎙  Голос", self.voice_page),
-                                          ("🧠  Модели ИИ", self.models_page), ("⚙  Система", self.system_page)]):
+                                          ("📚  Знания", self.knowledge_page), ("🧠  Модели ИИ", self.models_page),
+                                          ("⚙  Система", self.system_page)]):
             self.stack.addWidget(page)
             b = QPushButton(name)
             b.setObjectName("nav")
@@ -156,12 +159,15 @@ class MainWindow(QMainWindow):
         self.stack.setCurrentIndex(idx)
         for i, b in enumerate(self.nav):
             b.setChecked(i == idx)
-        if idx == 1:
+        page = self.stack.widget(idx)
+        if page is self.voice_page:
             self.voice_page._refresh_gpu()
-        elif idx == 2:
+        elif page is self.models_page:
             self.models_page.refresh()
-        elif idx == 3:
+        elif page is self.system_page:
             self.system_page.refresh()
+        elif page is self.knowledge_page:
+            self.knowledge_page.refresh()
 
     def show_main(self) -> None:
         self.showNormal()

@@ -20,7 +20,7 @@ class AISettings(_Section):
     # leaving room for faster-whisper on the 12 GB RTX 3060.
     model: str = "qwen3:8b"
     fallback_models: list[str] = Field(default_factory=lambda: ["qwen2.5:7b-instruct"])
-    temperature: float = Field(0.4, ge=0.0, le=2.0)
+    temperature: float = Field(0.6, ge=0.0, le=2.0)  # a bit of creativity for humour; tools stay reliable
     num_ctx: int = Field(8192, ge=1024, le=131072)
     # How long Ollama keeps the model in VRAM after the last request.
     keep_alive: str = "30m"
@@ -32,6 +32,7 @@ class AISettings(_Section):
     # Max characters of conversation history sent to the model.
     history_char_budget: int = Field(16000, ge=1000)
     language: Literal["ru", "en"] = "ru"
+    personality: Literal["serious", "witty", "sarcastic"] = "witty"
 
 
 IDLE_TIMEOUT_CHOICES = (5, 10, 15, 20, 30, 60)
@@ -66,7 +67,8 @@ class VoiceSettings(_Section):
     input_device: str | None = None
     output_device: str | None = None
     vad_aggressiveness: int = Field(2, ge=0, le=3)
-    end_silence_ms: int = Field(700, ge=200, le=3000)
+    # Silence that ends a phrase. Too short cuts commands when the user pauses to think.
+    end_silence_ms: int = Field(900, ge=300, le=3000)
     max_utterance_seconds: float = Field(30.0, ge=3, le=120)
 
     @field_validator("idle_timeout_seconds")
@@ -107,6 +109,13 @@ class MemorySettings(_Section):
     max_context_messages: int = Field(40, ge=2, le=500)
 
 
+class KnowledgeSettings(_Section):
+    # Multilingual embedding model in Ollama (~1.2 GB); good with Russian.
+    embed_model: str = "bge-m3"
+    top_k: int = Field(5, ge=1, le=20)
+    min_score: float = Field(0.35, ge=0.0, le=1.0)
+
+
 class LoggingSettings(_Section):
     level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     max_bytes: int = 5_000_000
@@ -119,4 +128,5 @@ class Settings(_Section):
     performance: PerformanceSettings = Field(default_factory=PerformanceSettings)
     security: SecuritySettings = Field(default_factory=SecuritySettings)
     memory: MemorySettings = Field(default_factory=MemorySettings)
+    knowledge: KnowledgeSettings = Field(default_factory=KnowledgeSettings)
     logging: LoggingSettings = Field(default_factory=LoggingSettings)

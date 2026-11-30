@@ -4,7 +4,8 @@ from PyInstaller.utils.hooks import collect_all, collect_submodules
 
 datas, binaries, hiddenimports = [], [], []
 for pkg in ("piper", "faster_whisper", "ctranslate2", "onnxruntime", "openwakeword", "webrtcvad",
-            "sounddevice", "_sounddevice_data", "tokenizers", "huggingface_hub"):
+            "sounddevice", "_sounddevice_data", "tokenizers", "huggingface_hub", "docx", "pypdf",
+            "youtube_transcript_api"):
     try:
         d, b, h = collect_all(pkg)
     except Exception:  # package not installed on this platform (e.g. openwakeword on Linux py3.12)

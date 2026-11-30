@@ -69,7 +69,7 @@ class Agent:
     def _system_message(self) -> Message:
         facts = [f.content for f in self.facts.search(limit=15)]
         extra = self.system_prompt_extra() if self.system_prompt_extra else ""
-        return Message("system", build_system_prompt(facts, extra))
+        return Message("system", build_system_prompt(facts, extra, self.ai.personality))
 
     def build_context(self, conversation_id: int) -> list[Message]:
         history = self.conversations.messages(conversation_id, limit=self.mem.max_context_messages)

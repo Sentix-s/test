@@ -14,6 +14,19 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
 
+def fake_embedding(text: str, dims: int = 64) -> list[float]:
+    """Deterministic bag-of-word-stems vector: texts sharing words are close (enough for search tests)."""
+    import hashlib
+    import re as _re
+
+    vec = [0.0] * dims
+    for word in _re.findall(r"\w+", text.lower()):
+        stem = word[:5]
+        h = int(hashlib.md5(stem.encode()).hexdigest(), 16)
+        vec[h % dims] += 1.0
+    return vec
+
+
 def text_turn(*pieces: str) -> list[dict[str, Any]]:
     return [{"role": "assistant", "content": p} for p in pieces]
 
@@ -65,6 +78,14 @@ class FakeOllama:
                 model = body.get("model", "")
                 if self.path in ("/api/chat", "/api/generate") and model not in fake.models:
                     self._json(404, {"error": f"model '{model}' not found"})
+                    return
+                if self.path == "/api/embed":
+                    if model not in fake.models:
+                        self._json(404, {"error": f"model '{model}' not found"})
+                        return
+                    inputs = body.get("input")
+                    inputs = [inputs] if isinstance(inputs, str) else inputs
+                    self._json(200, {"model": model, "embeddings": [fake_embedding(t) for t in inputs]})
                     return
                 if self.path == "/api/generate":
                     if body.get("keep_alive") == 0:

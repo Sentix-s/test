@@ -58,7 +58,7 @@ def run_gui(minimized: bool = False, force_setup: bool = False, home: str | None
         ctl = Controller(settings, paths)
         win = MainWindow(ctl)
         win.show()
-        for i in range(4):
+        for i in range(win.stack.count()):
             win.show_page(i)
         wizard = SetupWizard(settings, paths)
         wizard.show()

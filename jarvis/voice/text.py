@@ -188,7 +188,18 @@ _MD_RE = [
 ]
 
 
+# Emoji, pictographs, dingbats, flags, variation selectors, zero-width joiners: never read aloud.
+_EMOJI_RE = re.compile(
+    "[\U0001F000-\U0001FAFF\U00002600-\U000027BF\U0001F1E6-\U0001F1FF\U00002300-\U000023FF"
+    "\U00002B00-\U00002BFF\uFE0F\u200D\u20E3\U000E0020-\U000E007F]+")
+
+
+def strip_emoji(text: str) -> str:
+    return _EMOJI_RE.sub("", text)
+
+
 def clean_for_speech(text: str) -> str:
+    text = strip_emoji(text)
     for rx, repl in _MD_RE:
         text = rx.sub(repl, text)
     return _SPACE_RE.sub(" ", text).strip()
