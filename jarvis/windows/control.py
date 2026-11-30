@@ -129,12 +129,19 @@ def focus(w: WindowInfo) -> bool:
     user32 = ctypes.windll.user32
     if user32.IsIconic(w.hwnd):
         user32.ShowWindow(w.hwnd, 9)  # SW_RESTORE
-    user32.keybd_event(0x12, 0, 0, 0)  # Alt tap lets a background process change the foreground window
-    user32.keybd_event(0x12, 0, 2, 0)
-    user32.SetForegroundWindow(w.hwnd)
-    user32.BringWindowToTop(w.hwnd)
-    time.sleep(0.15)
-    return int(user32.GetForegroundWindow()) == w.hwnd
+    if int(user32.GetForegroundWindow()) != w.hwnd:
+        # Windows lets the process that sent the last input change the foreground window. A zero-length
+        # mouse move gives us that right without side effects (an Alt tap would open the app's menu bar
+        # and swallow the next keystroke - seen in CI: "Привет" typed as "ривет").
+        user32.mouse_event(0x0001, 0, 0, 0, 0)  # MOUSEEVENTF_MOVE by (0, 0)
+        user32.SetForegroundWindow(w.hwnd)
+        user32.BringWindowToTop(w.hwnd)
+    for _ in range(20):  # wait until the window really has the keyboard
+        if int(user32.GetForegroundWindow()) == w.hwnd:
+            time.sleep(0.15)
+            return True
+        time.sleep(0.05)
+    return False
 
 
 def window_action(w: WindowInfo, action: str) -> None:

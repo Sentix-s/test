@@ -14,6 +14,7 @@ import httpx
 TEXT_SUFFIXES = {".txt", ".md", ".markdown", ".csv", ".json", ".py", ".js", ".ts", ".html", ".htm", ".xml",
                  ".yaml", ".yml", ".ini", ".log", ".rst", ".tex", ".srt", ".vtt"}
 SUPPORTED_SUFFIXES = TEXT_SUFFIXES | {".pdf", ".docx"}
+HONEST_UA = "JARVIS-local-assistant/0.4 (personal desktop assistant; python-httpx)"
 
 
 @dataclass
@@ -145,6 +146,13 @@ def read_url(url: str) -> Document:
 
     url = normalize_url(url)
     resp = httpx.get(url, timeout=30, follow_redirects=True, headers={"User-Agent": UA, "Accept-Language": "ru,en"})
+    if resp.status_code in (403, 429):
+        # Some sites (Wikipedia) refuse requests that pretend to be a browser; an honest program name works.
+        resp = httpx.get(url, timeout=30, follow_redirects=True,
+                         headers={"User-Agent": HONEST_UA, "Accept-Language": "ru,en"})
+    if resp.status_code in (401, 403):
+        raise ValueError(f"Сайт не пускает (HTTP {resp.status_code}). Сохраните страницу как файл "
+                         "(Ctrl+S в браузере) и добавьте его.")
     resp.raise_for_status()
     ctype = resp.headers.get("content-type", "")
     if "pdf" in ctype or url.lower().endswith(".pdf"):
