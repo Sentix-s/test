@@ -177,6 +177,8 @@ def cmd_voice_mode(app: Any, paths: AppPaths, console: Console) -> int:
             console.print(STATE_LABELS.get(data["state"], data["state"]))
         elif name == "heard" and data.get("text"):
             console.print(f"[bold]Вы:[/bold] {escape(data['text'])}")
+        elif name == "partial":
+            console.print(f"[dim]… жду продолжения: {escape(data.get('text', ''))}[/dim]")
         elif name == "answered":
             console.print(f"[bold cyan]JARVIS:[/bold cyan] {escape(data['text'].strip())}")
             printed_answer.set()

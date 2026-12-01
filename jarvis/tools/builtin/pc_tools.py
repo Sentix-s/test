@@ -153,3 +153,64 @@ def open_windows_settings(section: Annotated[str, "Settings section, e.g. 'зв�
     except OSError as exc:
         raise ToolError(str(exc)) from exc
     return f"Открыты параметры Windows: {section or 'главная'} ({uri})"
+
+
+# ----------------------------------------------------------- reading the web (inside JARVIS)
+
+@tool(risk=RiskLevel.SAFE, category="web")
+def get_weather(place: Annotated[str, "City or place, e.g. 'Лимасол', 'Москва', 'Paphos'. For a country use a city in it."],
+                days: Annotated[int, "Forecast days, 1-7"] = 1) -> dict[str, Any]:
+    """Current weather and forecast for a place (exact numbers). Use this for any weather question instead of opening a site."""
+    from jarvis.browser import search
+
+    try:
+        return search.weather(place, days)
+    except ValueError as exc:
+        raise ToolError(str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001
+        raise ToolError(f"Сервис погоды недоступен: {exc}") from exc
+
+
+@tool(risk=RiskLevel.SAFE, category="web")
+def search_web(query: Annotated[str, "What to find"]) -> list[dict[str, str]]:
+    """Search the internet and return results (title, link, snippet) WITHOUT opening the browser. Use it to answer questions about current facts; then read_webpage for details."""
+    from jarvis.browser import search
+
+    try:
+        results = search.search(query)
+    except OSError as exc:
+        raise ToolError(str(exc)) from exc
+    return [{"title": r.title, "url": r.url, "snippet": r.snippet} for r in results]
+
+
+@tool(risk=RiskLevel.SAFE, category="web")
+def read_webpage(url: Annotated[str, "Link to read: article, news, documentation, PDF, YouTube video (its subtitles)"]) -> dict[str, str]:
+    """Read the text of a web page yourself (without opening the browser), to summarise it or read it aloud to the user."""
+    from jarvis.browser import search
+
+    try:
+        title, text = search.read_page(url)
+    except Exception as exc:  # noqa: BLE001
+        raise ToolError(f"Не удалось прочитать страницу: {exc}") from exc
+    return {"title": title, "text": text}
+
+
+@tool(risk=RiskLevel.SAFE, category="web")
+def look_up_online(question: Annotated[str, "Question or search query"]) -> dict[str, Any]:
+    """Find an answer on the internet: searches and reads the top pages in one step. Use for news, facts, prices, schedules, 'what is ...'."""
+    from jarvis.browser import search
+
+    try:
+        results = search.search(question, limit=5)
+    except OSError as exc:
+        raise ToolError(str(exc)) from exc
+    pages = []
+    for r in results:
+        if len(pages) >= 2:
+            break
+        try:
+            title, text = search.read_page(r.url, max_chars=2500)
+            pages.append({"title": title, "url": r.url, "text": text})
+        except Exception:  # noqa: BLE001 - some sites refuse robots; try the next result
+            continue
+    return {"results": [{"title": r.title, "url": r.url, "snippet": r.snippet} for r in results], "read_pages": pages}

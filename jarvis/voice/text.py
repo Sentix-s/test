@@ -109,6 +109,34 @@ def find_wake_word(text: str, wake_words: list[str], threshold: float = 0.8) -> 
     return WakeMatch(best.word, remainder, best.score)
 
 
+# Words a phrase does not end on: the user paused mid-sentence ("открой ютуб и ...", "найди мне ...").
+_DANGLING = {
+    "и", "а", "но", "или", "что", "чтобы", "потому", "если", "когда", "где", "как", "куда", "который", "которая",
+    "котором", "которой", "которое", "которые", "которую", "которого", "которых", "чтоб", "либо", "причём",
+    "в", "во", "на", "с", "со", "к", "ко", "по", "для", "из", "от", "до", "про", "о", "об", "у", "за", "под",
+    "над", "при", "через", "между", "это", "этот", "эту", "мне", "ну", "эм", "ээ", "мм", "типа", "вот", "ещё",
+    "еще", "потом", "затем", "также", "and", "the", "to", "a", "of", "for", "with", "then",
+}
+# Commands that need an object: "открой" alone is not a whole request yet.
+_NEEDS_OBJECT = {"открой", "найди", "включи", "запусти", "поставь", "напиши", "покажи", "расскажи", "сделай",
+                 "скажи", "посчитай", "переведи", "зачитай", "прочитай", "напомни", "найти", "открыть", "включить"}
+
+
+def looks_unfinished(text: str) -> bool:
+    """True when the transcript is very likely cut off mid-sentence."""
+    raw = text.strip()
+    if not raw:
+        return False
+    if raw.endswith(("...", "…", ",", "-", "—", ":")):
+        return True
+    words = normalize(raw).split()
+    if not words:
+        return False
+    if words[-1] in _DANGLING:
+        return True
+    return len(words) <= 2 and words[0] in _NEEDS_OBJECT and (len(words) == 1 or words[1] in {"мне", "пожалуйста"})
+
+
 def is_stop_phrase(text: str, stop_phrases: list[str]) -> bool:
     """True if the utterance is (essentially) only a stop phrase like "Всё, спасибо"."""
     n = normalize(text)

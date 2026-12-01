@@ -147,7 +147,7 @@ class ScriptedSTT:
 
     def transcribe(self, audio, max_seconds=None, language=None):
         # The wake detector may transcribe the same utterance twice (head, then full): same text.
-        key = id(audio)
+        key = (id(audio), len(audio))  # id alone can be reused by the next array
         if not self.got or self.got[-1][0] != key:
             self.got.append((key, self.texts.pop(0) if self.texts else ""))
         return self.got[-1][1]
@@ -205,3 +205,39 @@ def test_engine_end_to_end_with_real_audio(app, fake_ollama, paths):
     finally:
         engine.stop()
     assert engine.session is None and not engine.running
+
+
+def test_engine_waits_through_a_pause_mid_sentence(app, fake_ollama, paths):
+    """User's complaint: JARVIS answered when they paused for a second mid-sentence."""
+    from fake_ollama import text_turn
+    from jarvis.voice.engine import PiperSpeaker, VoiceEngine
+    from jarvis.voice.session import VoiceSession
+    from jarvis.voice.tts import PiperTTS
+    from jarvis.voice.vad import Segmenter
+    from jarvis.voice.wakeword import TranscriptWakeDetector
+
+    store = require_voice(RU)
+    events = []
+    engine = VoiceEngine(app, paths, listener=lambda n, d: events.append((n, d)))
+    stt = ScriptedSTT(["Джарвис, открой ютуб и", "включи лофи музыку"])
+    engine.stt, engine.input, engine.segmenter = stt, FakeInput(), Segmenter(end_silence_ms=app.settings.voice.end_silence_ms)
+    engine.speaker = PiperSpeaker(PiperTTS(store, RU, auto_download=False), FakeOutput())
+    engine.session = VoiceSession(app.settings.voice, TranscriptWakeDetector(stt, ["джарвис"]), stt,
+                                  engine.speaker, engine._respond, listener=engine._on_session_event)
+    fake_ollama.turns = [text_turn("Включаю, сэр.")]
+    engine.start()
+    try:
+        audio = np.concatenate([silence(0.3), synth16k(store, RU, "Джарвис, открой ютуб и"), silence(1.6),
+                                synth16k(store, RU, "включи лофи музыку"), silence(1.5)])
+        for f in frames(audio):
+            engine.input.frames.put(f)
+        deadline = time.time() + 25
+        while time.time() < deadline and not any(n == "answered" for n, _ in events):
+            time.sleep(0.05)
+        heard = [d["text"] for n, d in events if n == "heard" and d.get("text")]
+        assert heard == ["открой ютуб и включи лофи музыку"], events
+        assert any(n == "partial" for n, _ in events)
+        user_msgs = [m for m in fake_ollama.chat_requests()[0]["messages"] if m["role"] == "user"]
+        assert user_msgs[-1]["content"] == "открой ютуб и включи лофи музыку"
+    finally:
+        engine.stop()

@@ -254,3 +254,44 @@ def test_cuda_wheel_lookup_on_pypi():
             assert url.endswith("win_amd64.whl") and size > 50_000_000
     except httpx.HTTPError as exc:
         pytest.skip(f"PyPI unreachable: {exc}")
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("открой ютуб и", True), ("Найди мне...", True), ("включи", True), ("открой мне", True),
+    ("Напиши письмо маме, в котором", True), ("ну", True), ("поставь будильник на", True),
+    ("открой ютуб", False), ("пауза", False), ("Какая погода в Лимасоле?", False), ("включи музыку", False),
+])
+def test_looks_unfinished(text, expected):
+    from jarvis.voice.text import looks_unfinished
+    assert looks_unfinished(text) is expected
+
+
+def test_waits_for_the_rest_of_an_unfinished_phrase():
+    s, clock, speaker, events, asked = make_session()
+    s.on_utterance("Джарвис")
+    s.on_utterance("открой ютуб и")             # user paused to think
+    assert asked == [] and s.state is VoiceState.ACTIVE and s.pending == "открой ютуб и"
+    clock.t += 1.0
+    s.on_speech_start()                           # ...and continues
+    clock.t += 5
+    s.tick(user_speaking=True)
+    assert asked == []                            # no timeout while they talk
+    s.on_utterance("включи лофи музыку")
+    assert asked == ["открой ютуб и включи лофи музыку"]
+    assert ("partial", {"text": "открой ютуб и"}) in events
+
+
+def test_unfinished_phrase_is_answered_after_the_wait():
+    from jarvis.voice.session import CONTINUATION_WAIT_S
+
+    s, clock, _speaker, _events, asked = make_session()
+    s.on_utterance("Джарвис, найди мне")         # wake word + unfinished command in one breath
+    assert asked == [] and s.pending == "найди мне"
+    clock.t += CONTINUATION_WAIT_S - 0.1
+    s.tick()
+    assert asked == []
+    clock.t += 0.2
+    s.tick()
+    assert asked == ["найди мне"]                  # nothing followed: answer what we have
+    s.on_utterance("Всё, спасибо")
+    assert s.state is VoiceState.SLEEP and s.pending == ""

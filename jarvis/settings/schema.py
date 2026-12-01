@@ -68,7 +68,7 @@ class VoiceSettings(_Section):
     output_device: str | None = None
     vad_aggressiveness: int = Field(2, ge=0, le=3)
     # Silence that ends a phrase. Too short cuts commands when the user pauses to think.
-    end_silence_ms: int = Field(900, ge=300, le=3000)
+    end_silence_ms: int = Field(1200, ge=300, le=3000)
     max_utterance_seconds: float = Field(30.0, ge=3, le=120)
 
     @field_validator("idle_timeout_seconds")

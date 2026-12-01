@@ -157,9 +157,13 @@ class VoiceEngine:
                 log.exception("voice listener failed")
 
     def _on_session_event(self, name: str, data: dict[str, Any]) -> None:
+        if name == "answering" and self.input is not None:
+            self.input.muted = True  # JARVIS is about to answer: from now on it must not hear itself
         if name == "state" and self.input is not None:
             state = data["state"]
-            if state in (VoiceState.PROCESSING.value, VoiceState.SPEAKING.value):
+            # PROCESSING alone (recognising speech) keeps the mic open, so a user who continues after a pause
+            # is not cut off; it is muted once an answer starts ("answering") and while speaking.
+            if state == VoiceState.SPEAKING.value:
                 self.input.muted = True
             elif state in (VoiceState.ACTIVE.value, VoiceState.SLEEP.value):
                 if self.input.muted:

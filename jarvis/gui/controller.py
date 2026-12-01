@@ -162,6 +162,8 @@ class Controller(QObject):
             self.voice_state.emit(data["state"])
         elif name == "heard" and data.get("text"):
             self.user_message.emit(data["text"], "voice")
+        elif name == "partial":
+            self.status.emit(f"Жду продолжения: «{data.get('text', '')}…»")
         elif name == "agent.text":
             self.answer_delta.emit(data.get("text", ""))
         elif name == "answered":
