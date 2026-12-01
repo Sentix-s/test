@@ -52,6 +52,24 @@ def parse_duckduckgo(page: str, limit: int = 8) -> list[SearchResult]:
     return out
 
 
+def unwrap_bing(url: str) -> str:
+    """Bing result links are redirects: bing.com/ck/a?...&u=a1<base64url of the real URL>."""
+    import base64
+
+    if "bing.com/ck/" not in url:
+        return url
+    u = (parse_qs(urlparse(url).query).get("u") or [""])[0]
+    if u.startswith("a1"):
+        b = u[2:]
+        try:
+            real = base64.urlsafe_b64decode(b + "=" * (-len(b) % 4)).decode("utf-8")
+            if real.startswith("http"):
+                return real
+        except (ValueError, UnicodeDecodeError):
+            pass
+    return url
+
+
 def parse_bing(page: str, limit: int = 8) -> list[SearchResult]:
     out: list[SearchResult] = []
     for b in re.findall(r'<li class="b_algo"(.*?)</li>', page, re.S):
@@ -59,7 +77,8 @@ def parse_bing(page: str, limit: int = 8) -> list[SearchResult]:
         if not a or not a.group(1).startswith("http"):
             continue
         p = re.search(r"<p[^>]*>(.*?)</p>", b, re.S)
-        out.append(SearchResult(_clean(a.group(2)), _html.unescape(a.group(1)), _clean(p.group(1)) if p else ""))
+        out.append(SearchResult(_clean(a.group(2)), unwrap_bing(_html.unescape(a.group(1))),
+                                _clean(p.group(1)) if p else ""))
         if len(out) >= limit:
             break
     return out
@@ -82,6 +101,7 @@ def search(query: str, limit: int = 6, timeout: float = 15.0) -> list[SearchResu
         r = httpx.get("https://www.bing.com/search", params={"q": query, "setlang": "ru"}, headers=headers,
                       timeout=timeout, follow_redirects=True, cookies={"SRCHHPGUSR": "ADLT=OFF"})
         r.raise_for_status()
+        r.encoding = "utf-8"  # Bing sometimes omits the charset; titles became "Ollama � Run ..."
         results = parse_bing(r.text, limit)
         if results:
             return results
@@ -117,26 +137,37 @@ WMO_RU = {
 
 def geocode(place: str, timeout: float = 15.0) -> dict[str, Any]:
     for lang in ("ru", "en"):
-        r = httpx.get("https://geocoding-api.open-meteo.com/v1/search", timeout=timeout,
-                      params={"name": place, "count": 1, "language": lang, "format": "json"})
-        r.raise_for_status()
-        results = r.json().get("results") or []
+        results = _get_json("https://geocoding-api.open-meteo.com/v1/search",
+                            {"name": place, "count": 1, "language": lang, "format": "json"}, timeout).get("results") or []
         if results:
             return results[0]
     raise ValueError(f"Не нашёл место «{place}». Попробуй указать город (например, для Кипра — Лимасол).")
 
 
-def weather(place: str, days: int = 1, timeout: float = 15.0) -> dict[str, Any]:
-    loc = geocode(place, timeout)
-    days = min(max(days, 1), 7)
-    r = httpx.get("https://api.open-meteo.com/v1/forecast", timeout=timeout, params={
+def _get_json(url: str, params: dict[str, Any], timeout: float, attempts: int = 3) -> Any:
+    import time
+
+    last: Exception | None = None
+    for i in range(attempts):
+        try:
+            r = httpx.get(url, params=params, timeout=timeout)
+            if r.status_code in (429, 500, 502, 503, 504):
+                raise httpx.HTTPStatusError(f"HTTP {r.status_code}", request=r.request, response=r)
+            r.raise_for_status()
+            return r.json()
+        except httpx.HTTPError as exc:
+            last = exc
+            time.sleep(0.8 * (i + 1))
+    raise last if last else OSError("request failed")
+
+
+def _weather_open_meteo(loc: dict[str, Any], days: int, timeout: float) -> dict[str, Any]:
+    data = _get_json("https://api.open-meteo.com/v1/forecast", {
         "latitude": loc["latitude"], "longitude": loc["longitude"], "timezone": "auto", "forecast_days": days,
         "wind_speed_unit": "ms",
         "current": "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m",
         "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
-    })
-    r.raise_for_status()
-    data = r.json()
+    }, timeout)
     cur = data.get("current", {})
     daily = data.get("daily", {})
     forecast = [
@@ -146,12 +177,43 @@ def weather(place: str, days: int = 1, timeout: float = 15.0) -> dict[str, Any]:
                                              daily.get("temperature_2m_max", []), daily.get("temperature_2m_min", []),
                                              daily.get("precipitation_probability_max", []))
     ]
-    return {
-        "place": ", ".join(x for x in (loc.get("name"), loc.get("admin1"), loc.get("country")) if x),
-        "now": {"temperature_c": cur.get("temperature_2m"), "feels_like_c": cur.get("apparent_temperature"),
-                "conditions": WMO_RU.get(int(cur.get("weather_code", -1)), "") if cur else "",
-                "humidity_percent": cur.get("relative_humidity_2m"), "wind_m_s": cur.get("wind_speed_10m"),
-                "local_time": cur.get("time")},
-        "forecast": forecast,
-        "source": "Open-Meteo",
-    }
+    return {"now": {"temperature_c": cur.get("temperature_2m"), "feels_like_c": cur.get("apparent_temperature"),
+                    "conditions": WMO_RU.get(int(cur.get("weather_code", -1)), "") if cur else "",
+                    "humidity_percent": cur.get("relative_humidity_2m"), "wind_m_s": cur.get("wind_speed_10m"),
+                    "local_time": cur.get("time")},
+            "forecast": forecast, "source": "Open-Meteo"}
+
+
+def _weather_wttr(loc: dict[str, Any], days: int, timeout: float) -> dict[str, Any]:
+    """Fallback service (wttr.in, free, no key)."""
+    data = _get_json(f"https://wttr.in/{loc['latitude']},{loc['longitude']}", {"format": "j1", "lang": "ru"}, timeout, 2)
+    cur = (data.get("current_condition") or [{}])[0]
+    desc = (cur.get("lang_ru") or cur.get("weatherDesc") or [{}])[0].get("value", "")
+    forecast = []
+    for d in (data.get("weather") or [])[:days]:
+        hourly = d.get("hourly") or [{}]
+        mid = hourly[len(hourly) // 2]
+        forecast.append({"date": d.get("date"), "max_c": float(d.get("maxtempC", 0)), "min_c": float(d.get("mintempC", 0)),
+                         "conditions": (mid.get("lang_ru") or mid.get("weatherDesc") or [{}])[0].get("value", ""),
+                         "precipitation_chance_percent": max((int(h.get("chanceofrain", 0)) for h in hourly), default=0)})
+    return {"now": {"temperature_c": float(cur.get("temp_C", 0)), "feels_like_c": float(cur.get("FeelsLikeC", 0)),
+                    "conditions": desc, "humidity_percent": int(cur.get("humidity", 0)),
+                    "wind_m_s": round(float(cur.get("windspeedKmph", 0)) / 3.6, 1)},
+            "forecast": forecast, "source": "wttr.in"}
+
+
+def weather(place: str, days: int = 1, timeout: float = 15.0) -> dict[str, Any]:
+    loc = geocode(place, timeout)
+    days = min(max(days, 1), 7)
+    errors = []
+    for provider in (_weather_open_meteo, _weather_wttr):
+        try:
+            result = provider(loc, days, timeout)
+            break
+        except (httpx.HTTPError, ValueError, KeyError) as exc:
+            errors.append(f"{provider.__name__}: {exc}")
+            log.warning("Weather provider failed: %s", exc)
+    else:
+        raise OSError("Сервисы погоды недоступны: " + "; ".join(errors))
+    result["place"] = ", ".join(x for x in (loc.get("name"), loc.get("admin1"), loc.get("country")) if x)
+    return result

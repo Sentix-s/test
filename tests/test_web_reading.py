@@ -37,6 +37,33 @@ def test_parse_bing():
     assert len(r) == 1 and r[0].title == "Кипр — Википедия" and r[0].snippet == "Остров в Средиземном море."
 
 
+def test_unwrap_bing_redirect():
+    url = ("https://www.bing.com/ck/a?!&&p=1f29&ptn=3&ver=2&hsh=4&fclid=39be&u=a1aHR0cHM6Ly9vbGxhbWEuY29tL2Rvd25sb2FkL3dpbmRvd3M&ntb=1")
+    assert search.unwrap_bing(url) == "https://ollama.com/download/windows"  # real link seen in CI
+    assert search.unwrap_bing("https://example.com/x") == "https://example.com/x"
+
+
+def test_weather_falls_back_to_wttr(monkeypatch):
+    monkeypatch.setattr("time.sleep", lambda s: None)
+
+    def fake_get(url, params=None, **kw):
+        req = httpx.Request("GET", url)
+        if "geocoding" in url:
+            return httpx.Response(200, request=req, json={"results": [
+                {"name": "Лимасол", "country": "Кипр", "latitude": 34.68, "longitude": 33.04}]})
+        if "open-meteo" in url:
+            return httpx.Response(503, request=req, text="busy")  # what CI actually got
+        return httpx.Response(200, request=req, json={
+            "current_condition": [{"temp_C": "20", "FeelsLikeC": "19", "humidity": "55", "windspeedKmph": "18",
+                                   "lang_ru": [{"value": "Солнечно"}]}],
+            "weather": [{"date": "2026-12-01", "maxtempC": "22", "mintempC": "14",
+                         "hourly": [{"chanceofrain": "10", "lang_ru": [{"value": "Ясно"}]}]}]})
+    monkeypatch.setattr(httpx, "get", fake_get)
+    w = search.weather("Лимасол")
+    assert w["source"] == "wttr.in" and w["now"]["temperature_c"] == 20.0 and w["now"]["wind_m_s"] == 5.0
+    assert w["place"] == "Лимасол, Кипр" and w["forecast"][0]["conditions"] == "Ясно"
+
+
 def test_search_falls_back_to_bing(monkeypatch):
     monkeypatch.setattr(httpx, "post", lambda *a, **k: httpx.Response(202, text="anomaly", request=httpx.Request("POST", "https://x")))
     monkeypatch.setattr(httpx, "get", lambda *a, **k: httpx.Response(200, text=BING, request=httpx.Request("GET", "https://x")))
@@ -107,7 +134,7 @@ def test_real_weather_cyprus():
 def test_real_search_and_read():
     results = search.search("Ollama local LLM")
     print([(r.title, r.url) for r in results])
-    assert results and all(r.url.startswith("http") for r in results)
+    assert results and all(r.url.startswith("http") and "bing.com/ck/" not in r.url for r in results)
     out = pc_tools.look_up_online("python list comprehension tutorial")
     print([p["url"] for p in out["read_pages"]])
     assert out["read_pages"] and len(out["read_pages"][0]["text"]) > 300
