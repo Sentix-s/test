@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/Shared/">
+    <Project Path="Shared/RemoteDesk.Shared/RemoteDesk.Shared.csproj" />
+  </Folder>
+  <Folder Name="/SignalingServer/">
+    <Project Path="SignalingServer/RemoteDesk.SignalingServer/RemoteDesk.SignalingServer.csproj" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/RemoteDesk.E2EHost/RemoteDesk.E2EHost.csproj" />
+    <Project Path="Tests/RemoteDesk.Tests/RemoteDesk.Tests.csproj" />
+  </Folder>
+  <Folder Name="/WindowsHost/">
+    <Project Path="WindowsHost/RemoteDesk.Host.Core/RemoteDesk.Host.Core.csproj" />
+  </Folder>
+</Solution>

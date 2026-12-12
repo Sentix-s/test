@@ -1,0 +1,9 @@
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+publish/
+dist/
+WindowsHost/RemoteDesk.Host.Windows/ffmpeg/
+Tests/e2e/node_modules/

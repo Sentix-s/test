@@ -1,0 +1,8 @@
+{
+  "name": "remotedesk-e2e",
+  "private": true,
+  "type": "module",
+  "description": "End-to-end tests: headless RemoteDesk host + signaling server + Chromium WebRTC client",
+  "scripts": { "test": "node run-e2e.mjs" },
+  "dependencies": { "tweetnacl": "1.0.3" }
+}

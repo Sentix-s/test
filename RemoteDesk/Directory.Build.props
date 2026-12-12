@@ -1,0 +1,14 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- Allows building the Windows (WPF) host on Linux/macOS CI. It still only runs on Windows. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Version>1.0.0</Version>
+    <Company>RemoteDesk</Company>
+    <Product>RemoteDesk</Product>
+    <Copyright>RemoteDesk</Copyright>
+  </PropertyGroup>
+</Project>
