@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Голосилка — войс-ченджер</title>
-<meta name="claude:search" content="Войс-ченджер в браузере: говорите в микрофон или загрузите запись и слушайте себя бурундуком, роботом, демоном, по рации или под водой. Есть конструктор своего голоса, подгонка под образец голоса персонажа и кнопки звуковых приколов. Яркая жёлтая страница с мультяшным колобком, который открывает рот в такт звуку.">
+<meta name="claude:search" content="Войс-ченджер в реальном времени: включаете, говорите с другом в Discord, Telegram или игре — и он слышит бурундука, робота, демона, рацию или ваш собственный голос из конструктора. Голос уходит в виртуальный микрофон через VB-Cable, есть выбор микрофона и выхода, звуковые приколы в эфир, запись и подгонка под образец голоса. Яркая жёлтая страница с тёмным пультом и живым спектром звука.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
@@ -20,45 +20,58 @@ header p{margin:8px 0 0;max-width:64ch;font-size:17px}
 h2{font-size:24px;line-height:1.15;margin:0 0 12px;font-weight:800}
 .top{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:start}
 @media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
-.stage{background:var(--stage);color:#f5f0e6;border-radius:24px;padding:18px;display:grid;gap:12px}
-.blob{display:block;width:min(100%,280px);height:auto;margin:0 auto;overflow:visible}
-#wave{width:100%;height:64px;display:block}
-.now{text-align:center;font-weight:800;font-size:24px;margin:0}
-.ctrl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.stage{background:var(--stage);color:#f5f0e6;border-radius:24px;padding:18px;display:grid;gap:14px;border:2px solid #1a1720}
+.cur{display:flex;align-items:center;gap:14px}
+.lbl{margin:0;font-size:13px;color:#aaa3b4}
+.now{margin:0;font-weight:800;font-size:28px;line-height:1.1}
+#spec{width:100%;height:150px;display:block;border-radius:14px;background:#15121a}
+.ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--c,#c9c3b6);color:#1a1720;flex:none;border:2px solid #1a1720}
+.ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic.big{width:64px;height:64px;border-radius:18px}
+.ic.big svg{width:34px;height:34px}
 button,.btn{font:inherit;font-weight:600;font-size:16px;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
 button:disabled{opacity:.45;cursor:default}
-.stage button,.stage .btn{border-color:#4a4455}
-.stage button:hover:not(:disabled),.stage .btn:hover{border-color:#f5f0e6}
 button[aria-pressed=true]{background:var(--acc);border-color:var(--acc)!important;color:#fff}
-button:focus-visible,.btn:focus-within,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.power{width:100%;min-height:64px;justify-content:center;font-size:20px;font-weight:800;background:#f5f0e6;color:#1a1720;border-color:#f5f0e6}
+.power svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round}
+.dev{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.dev label{display:grid;gap:4px;font-size:14px;font-weight:600}
+select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:12px;border:2px solid #4a4455;background:#2a2631;color:#f5f0e6;width:100%}
+.chk{display:inline-flex!important;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-weight:600}
+.chk input{width:20px;height:20px;accent-color:var(--acc);flex:none}
+#status{color:#d4cdde;font-size:15px;min-height:1.5em;margin:0}
+#cable{margin:0;padding:10px 12px;border-radius:12px;background:#2a2631;font-size:14px}
+#cable[hidden]{display:none}
 .dot{width:12px;height:12px;border-radius:50%;background:var(--acc);flex:none}
 [aria-pressed=true] .dot{background:#fff}
 .tri{width:0;height:0;border-left:12px solid currentColor;border-top:7px solid transparent;border-bottom:7px solid transparent}
-.chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
-.chk input{width:20px;height:20px;accent-color:var(--acc)}
-#status{text-align:center;color:#d4cdde;font-size:15px;min-height:1.5em;margin:0}
-.hint{font-size:13px;color:#aaa3b4;text-align:center;margin:0}
 audio{width:100%;height:44px}
 .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
 .vw{position:relative}
-.v{width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:16px;border:2px solid var(--line);background:var(--card);text-align:start;min-height:66px;font-weight:400}
-.v svg{width:44px;flex:none;overflow:visible}
+.v{width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:16px;border:2px solid var(--line);background:var(--card);text-align:start;min-height:62px;font-weight:400}
 .v b{display:block;font-size:15px;line-height:1.2}
 .v small{display:block;color:var(--mute);font-size:13px;line-height:1.3}
+.v kbd{position:absolute;right:8px;bottom:6px;font:600 11px Rubik,sans-serif;color:var(--mute)}
 .v[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)!important}
-.v[aria-pressed=true] small{color:inherit;opacity:.75}
+.v[aria-pressed=true] small,.v[aria-pressed=true] kbd{color:inherit;opacity:.75}
 .v:hover{border-color:var(--acc)}
 .del{position:absolute;top:4px;right:4px;min-height:28px;width:28px;padding:0;justify-content:center;border:0;font-size:18px;color:var(--mute)}
 .del:hover{color:var(--acc)}
-main{display:grid;gap:16px;padding-bottom:32px}
+.keys{font-size:13px;color:var(--mute);margin:8px 0 0}
+main{display:grid;gap:16px;padding:16px 0 32px}
 .panel{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:18px}
-.panel p{margin:0 0 12px;max-width:70ch}
+.panel>p{margin:0 0 12px;max-width:70ch}
+.how ol{margin:0;padding-inline-start:22px;display:grid;gap:10px;max-width:80ch}
+.how li::marker{font-weight:800;color:var(--acc)}
+.how b{font-weight:600}
 .sl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 20px}
 .sl label{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:600}
 .sl output{color:var(--mute);font-weight:400;white-space:nowrap}
 input[type=range]{width:100%;accent-color:var(--acc);height:30px;margin:0}
 input[type=text]{font:inherit;font-size:16px;min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--line);background:transparent;color:inherit;flex:1 1 220px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.row:first-of-type{margin-top:0}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 @media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
 .fx{display:flex;flex-wrap:wrap;gap:8px}
@@ -67,46 +80,54 @@ input[type=text]{font:inherit;font-size:16px;min-height:44px;padding:0 14px;bord
 .small{font-size:13px;color:var(--mute)}
 .solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 footer{padding:0 0 32px;font-size:14px;color:var(--mute)}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+footer a{color:inherit}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
 <h1>Голосилка</h1>
-<p>Говорите в микрофон или загрузите запись — и слушайте себя бурундуком, роботом, демоном, по рации или своим собственным голосом из конструктора.</p>
+<p>Включаете, говорите с другом в Discord, Telegram или игре — и он слышит бурундука, робота, демона или ваш собственный голос из конструктора. Голоса и приколы переключаются прямо во время разговора.</p>
 </header>
 
 <div class="top">
-<section class="stage" aria-label="Сцена">
-  <svg class="blob" id="blob" viewBox="0 -14 100 114" aria-hidden="true"></svg>
-  <p class="now" id="now">Обычный</p>
-  <canvas id="wave" aria-hidden="true"></canvas>
-  <div class="ctrl">
-    <button id="live" aria-pressed="false"><span class="dot"></span>Живой голос</button>
-    <button id="rec" aria-pressed="false"><span class="dot"></span><span>Записать</span></button>
-    <button id="play" disabled><span class="tri"></span><span>Слушать</span></button>
-    <label class="btn">Загрузить аудио<input type="file" id="file" accept="audio/*,video/*" hidden></label>
+<section class="stage" aria-label="Пульт">
+  <div class="cur"><div class="ic big" id="bigIco"></div><div><p class="lbl">Сейчас звучит</p><p class="now" id="now">Обычный</p></div></div>
+  <canvas id="spec" aria-hidden="true"></canvas>
+  <button class="power" id="power" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg><span>Включить</span></button>
+  <div class="dev">
+    <label>Микрофон<select id="inDev"><option value="">По умолчанию</option></select></label>
+    <label>Куда отправлять голос<select id="outDev"><option value="">Динамики или наушники</option></select></label>
   </div>
-  <div class="ctrl">
-    <label class="chk"><input type="checkbox" id="rev">Задом наперёд</label>
-    <button id="save" disabled>Сохранить WAV</button>
-  </div>
-  <audio id="out" controls hidden></audio>
-  <p id="status" role="status">Выберите голос справа и нажмите «Живой голос» или «Записать».</p>
-  <p class="hint">Для живого голоса наденьте наушники — иначе динамики засвистят.</p>
+  <label class="chk"><input type="checkbox" id="monitor">Слышать себя в наушниках</label>
+  <p id="cable" hidden></p>
+  <p id="status" role="status">Нажмите «Включить» и скажите что-нибудь.</p>
 </section>
 
 <section aria-labelledby="vh">
   <h2 id="vh">Голоса</h2>
   <div class="vgrid" id="voices"></div>
+  <p class="keys">Клавиши 1–9 и 0 переключают голоса, пока страница открыта.</p>
 </section>
 </div>
 
 <main>
-<section class="panel" aria-labelledby="lh" style="margin-top:16px">
+<section class="panel how" aria-labelledby="hh">
+  <h2 id="hh">Как говорить с другом</h2>
+  <p>Браузер не умеет сам притворяться микрофоном, поэтому нужен бесплатный «виртуальный кабель»: Голосилка отправляет в него изменённый голос, а Discord или Telegram берут его как микрофон. Настраивается один раз.</p>
+  <ol>
+    <li id="step1">Откройте Голосилку на компьютере в Chrome или Edge и разрешите микрофон. <span id="getit"></span></li>
+    <li>Скачайте <b>VB-Audio Virtual Cable</b> с сайта vb-audio.com/Cable (бесплатно, есть для Windows и Mac). На Windows распакуйте архив, запустите <b>VBCABLE_Setup_x64.exe</b> от имени администратора, нажмите «Install Driver» и перезагрузите компьютер.</li>
+    <li>В Голосилке в поле «Куда отправлять голос» выберите <b>CABLE Input</b> и нажмите «Включить».</li>
+    <li>В Discord: Настройки пользователя → Голос и видео → Устройство ввода: <b>CABLE Output</b>. Там же выключите шумоподавление (Krisp) и эхоподавление — иначе они срежут эффекты. В Telegram, Zoom и играх выберите микрофон <b>CABLE Output</b> в настройках звука.</li>
+    <li>Говорите. Голос и «Приколы» можно менять на ходу — друг услышит и их. Чтобы слышать себя, включите «Слышать себя в наушниках».</li>
+  </ol>
+  <p class="small" style="margin-top:12px">Если после установки кабеля пропал звук в системе — в настройках звука Windows верните устройством вывода свои динамики или наушники.</p>
+</section>
+
+<section class="panel" aria-labelledby="lh">
   <h2 id="lh">Конструктор голоса</h2>
-  <p>Крутите ручки — звук меняется сразу. Понравилось — назовите и сохраните, голос появится в списке.</p>
+  <p>Крутите ручки — звук меняется сразу, даже во время звонка. Понравилось — назовите и сохраните, голос появится в списке.</p>
   <div class="sl" id="sliders"></div>
   <div class="row">
     <input type="text" id="vname" placeholder="Название, например «Злой гном»" maxlength="40">
@@ -116,9 +137,31 @@ footer{padding:0 0 32px;font-size:14px;color:var(--mute)}
 </section>
 
 <div class="two">
+<section class="panel" aria-labelledby="fh">
+  <h2 id="fh">Приколы</h2>
+  <p>Звуки уходят туда же, куда и голос: если вы в звонке, их слышит друг.</p>
+  <div class="fx" id="fx"></div>
+</section>
+
+<section class="panel" aria-labelledby="rh">
+  <h2 id="rh">Запись и файлы</h2>
+  <p>Запишите фразу или загрузите аудио и послушайте её разными голосами.</p>
+  <div class="row">
+    <button id="rec" aria-pressed="false"><span class="dot"></span><span>Записать</span></button>
+    <button id="play" disabled><span class="tri"></span><span>Слушать</span></button>
+    <label class="btn">Загрузить аудио<input type="file" id="file" accept="audio/*,video/*" hidden></label>
+  </div>
+  <div class="row">
+    <label class="chk"><input type="checkbox" id="rev">Задом наперёд</label>
+    <button id="save" disabled>Сохранить WAV</button>
+  </div>
+  <audio id="out" controls hidden style="margin-top:12px"></audio>
+</section>
+</div>
+
 <section class="panel" aria-labelledby="mh">
   <h2 id="mh">Голос по образцу</h2>
-  <p>Дайте 10–30 секунд голоса персонажа, друга или своего «второго я». Голосилка сравнит его с вашей записью и подгонит высоту и тембр. Это подстройка, а не нейросеть: манеру и интонации изображайте сами, как пародист.</p>
+  <p>Дайте 10–30 секунд голоса персонажа, друга или своего «второго я». Голосилка сравнит его с вашей записью из «Запись и файлы» и подгонит высоту и тембр. Это подстройка, а не нейросеть: манеру и интонации изображайте сами, как пародист.</p>
   <div class="row">
     <label class="btn">Файл образца<input type="file" id="mfile" accept="audio/*,video/*" hidden></label>
     <button id="mrec" aria-pressed="false"><span class="dot"></span><span>Записать образец</span></button>
@@ -130,22 +173,15 @@ footer{padding:0 0 32px;font-size:14px;color:var(--mute)}
   </div>
   <p class="small" style="margin-top:12px">Берите свой голос или голос того, кто не против. Выдавать себя за реального человека, чтобы кого-то обмануть, — плохая затея.</p>
 </section>
-
-<section class="panel" aria-labelledby="fh">
-  <h2 id="fh">Приколы</h2>
-  <p>Звуки для пауз и неловких моментов. Играют поверх живого голоса.</p>
-  <div class="fx" id="fx"></div>
-</section>
-</div>
 </main>
 
-<footer>Всё обрабатывается в вашем браузере, записи никуда не отправляются. Свои голоса хранятся только в этом браузере.</footer>
+<footer>Всё обрабатывается на вашем компьютере, звук никуда не отправляется, кроме выбранного выхода. Иконки — Lucide (ISC).</footer>
 </div>
 
 <script>
 // Pitch shifter: two crossfaded read taps on a delay line. Also runs inside the AudioWorklet (via toString).
 class Shifter{
-  constructor(sr){this.n=65536;this.b=new Float32Array(this.n);this.w=Math.round(sr*.07);this.p=0;this.i=0;this.ratio=1;this.dry=0}
+  constructor(sr,win){this.n=65536;this.b=new Float32Array(this.n);this.w=Math.round(sr*(win||.07));this.p=0;this.i=0;this.ratio=1;this.dry=0}
   run(a,o){
     const b=this.b,M=this.n-1,w=this.w,r=this.ratio,dry=this.dry,inc=(1-r)/w,same=Math.abs(r-1)<1e-3;
     for(let k=0;k<a.length;k++){
@@ -164,27 +200,29 @@ class Shifter{
 {
 const $=s=>document.querySelector(s);
 const pct=v=>Math.round(v*100)+'%';
+// Lucide icons (ISC licence), inner SVG markup
+const ICONS={"mic":"<path d=\"M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z\"/><path d=\"M19 10v2a7 7 0 0 1-14 0v-2\"/><line x1=\"12\" x2=\"12\" y1=\"19\" y2=\"22\"/>","squirrel":"<path d=\"M15.236 22a3 3 0 0 0-2.2-5\"/><path d=\"M16 20a3 3 0 0 1 3-3h1a2 2 0 0 0 2-2v-2a4 4 0 0 0-4-4V4\"/><path d=\"M18 13h.01\"/><path d=\"M18 6a4 4 0 0 0-4 4 7 7 0 0 0-7 7c0-5 4-5 4-10.5a4.5 4.5 0 1 0-9 0 2.5 2.5 0 0 0 5 0C7 10 3 11 3 17c0 2.8 2.2 5 5 5h10\"/>","party-popper":"<path d=\"M5.8 11.3 2 22l10.7-3.79\"/><path d=\"M4 3h.01\"/><path d=\"M22 8h.01\"/><path d=\"M15 2h.01\"/><path d=\"M22 20h.01\"/><path d=\"m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L14 10\"/><path d=\"m22 13-.82-.33c-.86-.34-1.82.2-1.98 1.11c-.11.7-.72 1.22-1.43 1.22H17\"/><path d=\"m11 2 .33.82c.34.86-.2 1.82-1.11 1.98C9.52 4.9 9 5.52 9 6.23V7\"/><path d=\"M11 13c1.93 1.93 2.83 4.17 2 5-.83.83-3.07-.07-5-2-1.93-1.93-2.83-4.17-2-5 .83-.83 3.07.07 5 2Z\"/>","cat":"<path d=\"M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3-9-7.56c0-1.25.5-2.4 1-3.44 0 0-1.89-6.42-.5-7 1.39-.58 4.72.23 6.5 2.23A9.04 9.04 0 0 1 12 5Z\"/><path d=\"M8 14v.5\"/><path d=\"M16 14v.5\"/><path d=\"M11.25 16.25h1.5L12 17l-.75-.75Z\"/>","mountain":"<path d=\"m8 3 4 8 5-5 5 15H2L8 3z\"/>","skull":"<path d=\"m12.5 17-.5-1-.5 1h1z\"/><path d=\"M15 22a1 1 0 0 0 1-1v-1a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20v1a1 1 0 0 0 1 1z\"/><circle cx=\"15\" cy=\"12\" r=\"1\"/><circle cx=\"9\" cy=\"12\" r=\"1\"/>","flame":"<path d=\"M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z\"/>","bot":"<path d=\"M12 8V4H8\"/><rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\"/><path d=\"M2 14h2\"/><path d=\"M20 14h2\"/><path d=\"M15 13v2\"/><path d=\"M9 13v2\"/>","rocket":"<path d=\"M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z\"/><path d=\"m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z\"/><path d=\"M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0\"/><path d=\"M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5\"/>","radio":"<path d=\"M4.9 19.1C1 15.2 1 8.8 4.9 4.9\"/><path d=\"M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5\"/><path d=\"M19.1 4.9C23 8.8 23 15.1 19.1 19\"/>","phone":"<path d=\"M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z\"/>","fish":"<path d=\"M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6Z\"/><path d=\"M18 12v.5\"/><path d=\"M16 17.93a9.77 9.77 0 0 1 0-11.86\"/><path d=\"M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33\"/><path d=\"M10.46 7.26C10.2 5.88 9.17 4.24 8 3h5.8a2 2 0 0 1 1.98 1.67l.23 1.4\"/><path d=\"m16.01 17.93-.23 1.4A2 2 0 0 1 13.8 21H9.5a5.96 5.96 0 0 0 1.49-3.98\"/>","wine":"<path d=\"M8 22h8\"/><path d=\"M7 10h10\"/><path d=\"M12 15v7\"/><path d=\"M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5Z\"/>","glasses":"<circle cx=\"6\" cy=\"15\" r=\"4\"/><circle cx=\"18\" cy=\"15\" r=\"4\"/><path d=\"M14 15a2 2 0 0 0-2-2 2 2 0 0 0-2 2\"/><path d=\"M2.5 13 5 7c.7-1.3 1.4-2 3-2\"/><path d=\"M21.5 13 19 7c-.7-1.3-1.5-2-3-2\"/>","ghost":"<path d=\"M9 10h.01\"/><path d=\"M15 10h.01\"/><path d=\"M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2.5L12 19l2.5 2.5L17 19l3 3V10a8 8 0 0 0-8-8z\"/>","mountain-snow":"<path d=\"m8 3 4 8 5-5 5 15H2L8 3z\"/><path d=\"M4.14 15.08c2.62-1.57 5.24-1.43 7.86.42 2.74 1.94 5.49 2 8.23.19\"/>","megaphone":"<path d=\"m3 11 18-5v12L3 14v-3z\"/><path d=\"M11.6 16.8a3 3 0 1 1-5.8-1.6\"/>","users":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/>","sliders-horizontal":"<line x1=\"21\" x2=\"14\" y1=\"4\" y2=\"4\"/><line x1=\"10\" x2=\"3\" y1=\"4\" y2=\"4\"/><line x1=\"21\" x2=\"12\" y1=\"12\" y2=\"12\"/><line x1=\"8\" x2=\"3\" y1=\"12\" y2=\"12\"/><line x1=\"21\" x2=\"16\" y1=\"20\" y2=\"20\"/><line x1=\"12\" x2=\"3\" y1=\"20\" y2=\"20\"/><line x1=\"14\" x2=\"14\" y1=\"2\" y2=\"6\"/><line x1=\"8\" x2=\"8\" y1=\"10\" y2=\"14\"/><line x1=\"16\" x2=\"16\" y1=\"18\" y2=\"22\"/>","audio-waveform":"<path d=\"M2 13a2 2 0 0 0 2-2V7a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0V4a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0v-4a2 2 0 0 1 2-2\"/>"};
 const BASE={pitch:0,dry:0,ring:0,vib:0,vibRate:5,drive:0,noise:0,low:0,high:20000,bright:0,chorus:0,echo:.25,fb:.35,echoMix:0,rev:0,vol:1};
-const P=(name,desc,color,eyes,extra,o)=>({name,desc,color,eyes,extra,...BASE,...o});
+const P=(name,desc,color,icon,o)=>({name,desc,color,icon,...BASE,...o});
 const PRESETS=[
-  P('Обычный','Без изменений','#c9c3b6','round','',{}),
-  P('Бурундук','Писклявый и шустрый','#ff9f1c','round','ears',{pitch:9,bright:3}),
-  P('Гелий','Надышался шарика','#7bdff2','round','',{pitch:5,bright:6,low:180}),
-  P('Мультяшка','Голос из мультика','#ffb4d0','round','',{pitch:6,vib:.15,vibRate:6,bright:4}),
-  P('Великан','Огромный и добрый','#8ac926','sleepy','',{pitch:-6,high:6000,rev:.15}),
-  P('Монстр','Рычит из-под кровати','#6a994e','angry','horns',{pitch:-10,drive:.5,high:3500,rev:.2}),
-  P('Демон','Два голоса сразу','#e63946','angry','horns',{pitch:-12,dry:.55,drive:.3,rev:.35,echoMix:.25,echo:.18,fb:.3}),
-  P('Робот','Бип-буп, человек','#a0aec0','square','antenna',{ring:80,drive:.2,bright:2}),
-  P('Пришелец','Прилетел с Марса','#b5e48c','round','antenna',{pitch:3,ring:420,vib:.5,vibRate:8,chorus:.5}),
-  P('Рация','Приём, как слышно?','#ffd166','square','',{low:600,high:2800,drive:.6,noise:.45}),
-  P('Телефон','Звонок из 2005-го','#90be6d','round','',{low:350,high:3400,drive:.2}),
-  P('Под водой','Буль-буль','#4cc9f0','sleepy','',{pitch:-2,high:550,vib:.6,vibRate:3,rev:.3}),
-  P('Пьяный','Ик... шатается','#f4a261','sleepy','',{pitch:-2,vib:1,vibRate:1.2,echoMix:.15,echo:.12,fb:.2}),
-  P('Старичок','Дрожит и шамкает','#d4a373','sleepy','',{pitch:1,vib:.5,vibRate:6.5,low:250,high:4500}),
-  P('Призрак','Ууу-ууу','#e0e1dd','sleepy','',{pitch:2,vib:.3,vibRate:5,rev:.7,low:300,chorus:.5,echoMix:.3,echo:.35,fb:.4}),
-  P('Пещера','Эхо-эхо-эхо','#9c89b8','round','',{echoMix:.45,echo:.28,fb:.45,rev:.4}),
-  P('Стадион','Голос в микрофон','#f15bb5','round','',{rev:.8,echoMix:.3,echo:.5,fb:.3,low:150}),
-  P('Хор','Вас много','#ffe066','round','',{chorus:1,rev:.4}),
+  P('Обычный','Без изменений','#c9c3b6','mic',{}),
+  P('Бурундук','Писклявый и шустрый','#ff9f1c','squirrel',{pitch:9,bright:3}),
+  P('Гелий','Надышался шарика','#7bdff2','party-popper',{pitch:5,bright:6,low:180}),
+  P('Мультяшка','Голос из мультика','#ffb4d0','cat',{pitch:6,vib:.15,vibRate:6,bright:4}),
+  P('Великан','Огромный и добрый','#8ac926','mountain',{pitch:-6,high:6000,rev:.15}),
+  P('Монстр','Рычит из-под кровати','#6a994e','skull',{pitch:-10,drive:.5,high:3500,rev:.2}),
+  P('Демон','Два голоса сразу','#e63946','flame',{pitch:-12,dry:.55,drive:.3,rev:.35,echoMix:.25,echo:.18,fb:.3}),
+  P('Робот','Бип-буп, человек','#a0aec0','bot',{ring:80,drive:.2,bright:2}),
+  P('Пришелец','Прилетел с Марса','#b5e48c','rocket',{pitch:3,ring:420,vib:.5,vibRate:8,chorus:.5}),
+  P('Рация','Приём, как слышно?','#ffd166','radio',{low:600,high:2800,drive:.6,noise:.45}),
+  P('Телефон','Звонок из 2005-го','#90be6d','phone',{low:350,high:3400,drive:.2}),
+  P('Под водой','Буль-буль','#4cc9f0','fish',{pitch:-2,high:550,vib:.6,vibRate:3,rev:.3}),
+  P('Пьяный','Ик... шатается','#f4a261','wine',{pitch:-2,vib:1,vibRate:1.2,echoMix:.15,echo:.12,fb:.2}),
+  P('Старичок','Дрожит и шамкает','#d4a373','glasses',{pitch:1,vib:.5,vibRate:6.5,low:250,high:4500}),
+  P('Призрак','Ууу-ууу','#e0e1dd','ghost',{pitch:2,vib:.3,vibRate:5,rev:.7,low:300,chorus:.5,echoMix:.3,echo:.35,fb:.4}),
+  P('Пещера','Эхо-эхо-эхо','#9c89b8','mountain-snow',{echoMix:.45,echo:.28,fb:.45,rev:.4}),
+  P('Стадион','Голос в микрофон','#f15bb5','megaphone',{rev:.8,echoMix:.3,echo:.5,fb:.3,low:150}),
+  P('Хор','Вас много','#ffe066','users',{chorus:1,rev:.4}),
 ];
 const SL=[
   ['pitch','Высота',-12,12,1,v=>(v>0?'+':'')+v+' пт'],
@@ -208,35 +246,20 @@ const COLORS=['#ff9f1c','#7bdff2','#f15bb5','#8ac926','#9c89b8','#4cc9f0','#ffd1
 const KEY='golosilka.voices.v1';
 let mine=[];try{mine=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(mine))mine=[]}catch(e){mine=[]}
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(mine))}catch(e){}};
+const remember=(k,v)=>{try{localStorage.setItem(KEY+'.'+k,v)}catch(e){}};
+const recall=k=>{try{return localStorage.getItem(KEY+'.'+k)||''}catch(e){return ''}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let base=PRESETS[0],cur={...base},edited=false;
 
-// ---------- faces ----------
-const INK='#1a1720';
-const pup=(dx=0)=>`<circle cx="${38+dx}" cy="44" r="4.5" fill="${INK}"/><circle cx="${62+dx}" cy="44" r="4.5" fill="${INK}"/>`;
-const EYES={
-  round:`<circle cx="36" cy="42" r="10" fill="#fff"/><circle cx="64" cy="42" r="10" fill="#fff"/>`+pup(),
-  angry:`<circle cx="36" cy="44" r="9" fill="#fff"/><circle cx="64" cy="44" r="9" fill="#fff"/>`+pup()+`<path d="M23 29 L46 37 M77 29 L54 37" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`,
-  sleepy:`<path d="M26 42 Q36 50 46 42 M54 42 Q64 50 74 42" stroke="${INK}" stroke-width="5" fill="none" stroke-linecap="round"/>`,
-  square:`<rect x="25" y="34" width="22" height="15" rx="3" fill="#fff"/><rect x="53" y="34" width="22" height="15" rx="3" fill="#fff"/><rect x="33" y="38" width="7" height="7" fill="${INK}"/><rect x="61" y="38" width="7" height="7" fill="${INK}"/>`
-};
-const EXTRA={
-  horns:`<path d="M20 26 L24 2 L38 16Z M80 26 L76 2 L62 16Z" fill="${INK}"/>`,
-  antenna:`<path d="M50 9 V-4" stroke="${INK}" stroke-width="4"/><circle cx="50" cy="-7" r="6" fill="#ff3d7f"/>`,
-  ears:`<circle cx="18" cy="20" r="12" fill="COL" stroke="${INK}" stroke-width="3"/><circle cx="82" cy="20" r="12" fill="COL" stroke="${INK}" stroke-width="3"/>`
-};
-function face(p,mouth){
-  const c=/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#c9c3b6';
-  return (EXTRA[p.extra]||'').replace(/COL/g,c)+`<g class="bd"><circle cx="50" cy="52" r="44" fill="${c}" stroke="${INK}" stroke-width="3"/>${EYES[p.eyes]||EYES.round}<ellipse class="m" cx="50" cy="72" rx="13" ry="${mouth}" fill="${INK}"/></g>`;
-}
+const tile=(p,big)=>{const c=/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#c9c3b6';return `<span class="ic${big?' big':''}" style="--c:${c}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[p.icon]||ICONS['sliders-horizontal']}</svg></span>`};
 
 // ---------- UI: voices ----------
 function allVoices(){return [...PRESETS.map(p=>({p,own:false})),...mine.map(p=>({p,own:true}))]}
 function drawVoices(){
-  $('#voices').innerHTML=allVoices().map(({p,own},i)=>`<div class="vw"><button class="v" data-i="${i}" aria-pressed="${p===base}"><svg viewBox="0 -14 100 114" aria-hidden="true">${face(p,5)}</svg><span><b>${esc(p.name)}</b><small>${esc(p.desc||'')}</small></span></button>${own?`<button class="del" data-d="${i-PRESETS.length}" aria-label="Удалить голос ${esc(p.name)}">×</button>`:''}</div>`).join('');
+  $('#voices').innerHTML=allVoices().map(({p,own},i)=>`<div class="vw"><button class="v" data-i="${i}" aria-pressed="${p===base}">${tile(p)}<span><b>${esc(p.name)}</b><small>${esc(p.desc||'')}</small></span>${i<10?`<kbd>${(i+1)%10}</kbd>`:''}</button>${own?`<button class="del" data-d="${i-PRESETS.length}" aria-label="Удалить голос ${esc(p.name)}">×</button>`:''}</div>`).join('');
 }
 function drawStage(){
-  $('#blob').innerHTML=face(cur,3);
+  $('#bigIco').outerHTML=tile(cur,true).replace('<span class="ic big"','<span id="bigIco" class="ic big"');
   $('#now').textContent=base.name+(edited?' (изменён)':'');
 }
 $('#voices').addEventListener('click',e=>{
@@ -244,10 +267,14 @@ $('#voices').addEventListener('click',e=>{
   if(d){const k=+d.dataset.d,gone=mine[k];mine.splice(k,1);store();if(base===gone)pick(PRESETS[0]);else drawVoices();status(`Голос «${gone.name}» удалён.`);return}
   const b=e.target.closest('.v');if(b)pick(allVoices()[+b.dataset.i].p);
 });
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;
+  if(/^[0-9]$/.test(e.key)){const i=(+e.key+9)%10,v=allVoices()[i];if(v){pick(v.p);e.preventDefault()}}
+});
 function pick(p){
-  base=p;cur={...BASE,...p};edited=false;
-  try{localStorage.setItem(KEY+'.last',p.name)}catch(e){}
+  base=p;cur={...BASE,...p};edited=false;remember('last',p.name);
   drawVoices();drawStage();setSliders();changed(true);
+  if(live)status(`В эфире: ${p.name}.`);
 }
 
 // ---------- UI: sliders ----------
@@ -262,37 +289,38 @@ $('#sliders').addEventListener('input',e=>{
 $('#vreset').onclick=()=>pick(base);
 $('#vsave').onclick=()=>{
   const name=$('#vname').value.trim()||base.name+' — мой';
-  saveVoice({...cur,name,desc:'Мой голос',color:base.color,eyes:base.eyes,extra:base.extra});
+  saveVoice({...cur,name,desc:'Мой голос',color:base.color,icon:base.icon});
   $('#vname').value='';
 };
 function saveVoice(v){
   const k=mine.findIndex(m=>m.name===v.name);
   if(k>=0)mine[k]=v;else mine.push(v);
-  store();base=v;cur={...BASE,...v};edited=false;
-  drawVoices();drawStage();setSliders();changed(true);
-  status(`Голос «${v.name}» сохранён.`);
+  store();pick(v);status(`Голос «${v.name}» сохранён.`);
 }
 
 // ---------- audio engine ----------
 let ctx=null,an=null,micAn=null,mic=null,micSrc=null,useWorklet=false,live=null,player=null,clip=null,clipName='',lastWav=null,renderId=0,timer=0;
+let sink='',outDst=null,outEl=null,monDst=null;const monEl=new Audio();
 const inFrame=(()=>{try{return window.top!==window}catch(e){return true}})();
 const status=t=>{$('#status').textContent=t};
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const WK=`
 registerProcessor('shifter',class extends AudioWorkletProcessor{
-  constructor(){super();this.s=new Shifter(sampleRate);this.port.onmessage=e=>Object.assign(this.s,e.data)}
+  constructor(){super();this.s=new Shifter(sampleRate,.05);this.port.onmessage=e=>Object.assign(this.s,e.data)}
   process(i,o){const a=i[0]&&i[0][0],b=o[0][0];if(!a){b.fill(0);return true}this.s.run(a,b);return true}
 });`;
 async function audio(){
   if(!ctx){
     const AC=window.AudioContext||window.webkitAudioContext;
     ctx=new AC({latencyHint:'interactive'});
-    an=ctx.createAnalyser();an.fftSize=2048;an.connect(ctx.destination);
+    an=ctx.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=.6;an.connect(ctx.destination);
   }
   if(ctx.state==='suspended')await ctx.resume();
   if(!useWorklet&&ctx.audioWorklet&&!audio.tried){
-    audio.tried=true;
-    try{const u=URL.createObjectURL(new Blob([Shifter.toString()+WK],{type:'text/javascript'}));await ctx.audioWorklet.addModule(u);useWorklet=true}catch(e){useWorklet=false}
+    audio.tried=true;const code=Shifter.toString()+WK;
+    for(const u of [URL.createObjectURL(new Blob([code],{type:'text/javascript'})),'data:text/javascript;charset=utf-8,'+encodeURIComponent(code)]){
+      try{await ctx.audioWorklet.addModule(u);useWorklet=true;break}catch(e){}
+    }
   }
   return ctx;
 }
@@ -345,23 +373,81 @@ function wav(b){
   return new Blob([buf],{type:'audio/wav'});
 }
 
-// ---------- microphone ----------
-async function getMic(){
-  if(mic&&mic.active)return mic;
+// ---------- devices ----------
+async function getMic(force){
+  if(mic&&mic.active&&!force)return mic;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nomic');
-  mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:false}});
-  micSrc=ctx.createMediaStreamSource(mic);micAn=ctx.createAnalyser();micAn.fftSize=2048;micSrc.connect(micAn);
+  const id=$('#inDev').value;
+  const st=await navigator.mediaDevices.getUserMedia({audio:{deviceId:id?{exact:id}:undefined,echoCancellation:false,noiseSuppression:true,autoGainControl:false,latency:0,channelCount:1}});
+  if(mic)mic.getTracks().forEach(t=>t.stop());
+  if(micSrc)micSrc.disconnect();
+  mic=st;micSrc=ctx.createMediaStreamSource(mic);micAn=micAn||ctx.createAnalyser();micAn.fftSize=2048;micSrc.connect(micAn);
+  if(live){live.sh.node.disconnect();live.sh=makeShifter();micSrc.connect(live.sh.node);applyLive()}
+  await listDevices();
+  const want=recall('outDev'),wl=recall('outLabel'),o=[...$('#outDev').options].find(o=>o.value&&(o.value===want||o.textContent===wl));
+  if(!sink&&o){$('#outDev').value=o.value;await setOutput(o.value)}
   return mic;
 }
+async function listDevices(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices)return;
+  const all=await navigator.mediaDevices.enumerateDevices();
+  const fill=(sel,kind,first)=>{
+    const keep=sel.value||recall(sel.id);
+    const list=all.filter(d=>d.kind===kind&&d.deviceId&&d.deviceId!=='default'&&d.deviceId!=='communications');
+    sel.innerHTML=`<option value="">${first}</option>`+list.map((d,i)=>`<option value="${esc(d.deviceId)}">${esc(d.label||(kind==='audioinput'?'Микрофон ':'Выход ')+(i+1))}</option>`).join('');
+    if(list.some(d=>d.deviceId===keep))sel.value=keep;
+    return list;
+  };
+  fill($('#inDev'),'audioinput','По умолчанию');
+  const outs=fill($('#outDev'),'audiooutput','Динамики или наушники');
+  const cable=outs.find(d=>/cable input|vb-audio|blackhole|virtual/i.test(d.label));
+  const hint=$('#cable');
+  if(cable&&$('#outDev').value!==cable.deviceId){hint.hidden=false;hint.innerHTML='';hint.append('Найден виртуальный кабель: «'+cable.label+'». Выберите его в «Куда отправлять голос», чтобы вас слышал друг.')}
+  else hint.hidden=true;
+  if(!outs.length&&!canSink())$('#outDev').title='Этот браузер не умеет выбирать выход — откройте Голосилку в Chrome или Edge.';
+}
+const canSink=()=>!!(window.AudioContext&&AudioContext.prototype.setSinkId)||!!HTMLMediaElement.prototype.setSinkId;
+async function setOutput(id){
+  await audio();
+  try{
+    if(ctx.setSinkId){await ctx.setSinkId(id)}
+    else if(HTMLMediaElement.prototype.setSinkId){
+      if(id){
+        if(!outDst){outDst=ctx.createMediaStreamDestination();outEl=new Audio()}
+        try{an.disconnect(ctx.destination)}catch(e){}
+        an.connect(outDst);outEl.srcObject=outDst.stream;await outEl.setSinkId(id);await outEl.play();
+      }else if(outDst){try{an.disconnect(outDst)}catch(e){}outEl.pause();an.connect(ctx.destination)}
+    }else throw new Error('nosink');
+    sink=id;remember('outDev',id);remember('outLabel',id?$('#outDev').selectedOptions[0].textContent:'');
+    status(id?'Голос уходит в «'+$('#outDev').selectedOptions[0].textContent+'».':'Голос звучит в ваших динамиках или наушниках.');
+  }catch(e){
+    console.warn(e);$('#outDev').value=sink;
+    status('Не получилось выбрать этот выход. Откройте Голосилку в Chrome или Edge.');
+  }
+  updateMonitor();listDevices();
+}
+function updateMonitor(){
+  const box=$('#monitor');box.disabled=!sink;
+  if(!sink){box.checked=false;box.parentElement.title='Вы и так слышите себя: звук идёт в динамики'}
+  else box.parentElement.title='';
+  if(!ctx)return;
+  if(box.checked&&sink){if(!monDst){monDst=ctx.createMediaStreamDestination();monEl.srcObject=monDst.stream}an.connect(monDst);monEl.play().catch(()=>{})}
+  else if(monDst){try{an.disconnect(monDst)}catch(e){}monEl.pause()}
+}
+$('#outDev').onchange=e=>setOutput(e.target.value);
+$('#inDev').onchange=async e=>{remember('inDev',e.target.value);if(mic){try{await audio();await getMic(true);status('Микрофон переключён.')}catch(err){micError(err)}}};
+$('#monitor').onchange=updateMonitor;
+if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',listDevices);
+
 function micError(e){
   console.warn(e);
   status(inFrame
-    ?'Здесь браузер не даёт микрофон. Загрузите аудиофайл (на телефоне кнопка сразу предложит записать) или откройте голосилку как отдельный файл — там работает и живой голос.'
-    :'Микрофон недоступен: разрешите доступ к нему в адресной строке браузера и попробуйте ещё раз.');
+    ?'Здесь, на сайте claude.ai, браузер не даёт микрофон. Скачайте Голосилку на компьютер (кнопка в «Как говорить с другом») и откройте файл в Chrome или Edge.'
+    :'Микрофон недоступен: разрешите доступ к нему (значок замка или микрофона в адресной строке) и нажмите ещё раз.');
 }
 function makeShifter(){
   if(useWorklet){const n=new AudioWorkletNode(ctx,'shifter',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});return {node:n,set:o=>n.port.postMessage(o)}}
-  const s=new Shifter(ctx.sampleRate),n=ctx.createScriptProcessor(1024,1,1);
+  const s=new Shifter(ctx.sampleRate,.05),n=ctx.createScriptProcessor(512,1,1);
   n.onaudioprocess=e=>s.run(e.inputBuffer.getChannelData(0),e.outputBuffer.getChannelData(0));
   return {node:n,set:o=>Object.assign(s,o)};
 }
@@ -371,11 +457,11 @@ function applyLive(){
   live.sh.set({ratio:2**(cur.pitch/12),dry:cur.dry});
   live.ch=chain(ctx,live.sh.node,cur);live.ch.out.connect(an);
 }
-$('#live').onclick=async()=>{
-  if(live){live.ch.stop();micSrc.disconnect(live.sh.node);live=null;ui();status('Живой голос выключен.');return}
+$('#power').onclick=async()=>{
+  if(live){live.ch.stop();try{micSrc.disconnect(live.sh.node)}catch(e){}live=null;ui();status('Выключено. Друг слышит тишину.');return}
   try{await audio();await getMic()}catch(e){micError(e);return}
   const sh=makeShifter();micSrc.connect(sh.node);live={sh,ch:null};applyLive();ui();
-  status(`Говорите! Сейчас: ${cur.name}. Голос можно менять на ходу.`);
+  status(sink?`В эфире: ${cur.name}. Говорите!`:`В эфире: ${cur.name}. Сейчас голос идёт в ваши динамики — наденьте наушники, иначе засвистит. Для звонка выберите выход CABLE Input.`);
 };
 
 // one recorder helper for the main clip and for the sample
@@ -412,7 +498,7 @@ async function playClip(){
   let r;try{r=await render(clip,cur,$('#rev').checked)}catch(e){console.warn(e);status('Не получилось обработать звук.');return}
   if(id!==renderId)return;
   const s=ctx.createBufferSource();s.buffer=r;s.connect(an);
-  s.onended=()=>{if(player===s){player=null;ui();status(`Готово: ${cur.name} — ${clipName}. Можно выбрать другой голос и послушать ещё.`)}};
+  s.onended=()=>{if(player===s){player=null;ui();status(`Готово: ${cur.name} — ${clipName}. Выберите другой голос и послушайте ещё.`)}};
   s.start();player=s;ui();
   lastWav=wav(r);const out=$('#out');if(out.src)URL.revokeObjectURL(out.src);out.src=URL.createObjectURL(lastWav);out.hidden=false;
   status(`Играет: ${cur.name} — ${clipName}`);
@@ -427,15 +513,28 @@ $('#save').onclick=async()=>{
   const a=document.createElement('a');a.href=$('#out').src;a.download=fileName();document.body.appendChild(a);a.click();a.remove();
   if(inFrame)status('Если файл не скачался, сохраните его через меню плеера (три точки справа).');
 };
-if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
+// inside claude.ai: offer the page itself as a file, because the microphone only works outside
+if(inFrame){
+  $('#getit').textContent='Здесь, на claude.ai, микрофон закрыт — сначала скачайте Голосилку.';
+  if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{
+    dl=d;if(!d)return;
+    const b=document.createElement('button');b.className='solid';b.style.marginTop='8px';b.textContent='Скачать Голосилку';
+    b.onclick=async()=>{
+      try{const html=await (await fetch('index.html')).text();await d.save({filename:'golosilka.html',data:new Blob([html],{type:'text/html'})});status('Скачано. Откройте golosilka.html в Chrome или Edge.')}
+      catch(e){status('Скачивание отменено или не удалось.')}
+    };
+    $('#getit').after(document.createElement('br'),b);
+  }).catch(()=>{});
+}
 
 // a voice or slider changed: refresh whatever is sounding
 function changed(now){
   clearTimeout(timer);
-  timer=setTimeout(()=>{applyLive();if(player)playClip()},now?0:(player?350:60));
+  timer=setTimeout(()=>{applyLive();if(player)playClip()},now?0:(player?350:40));
 }
 function ui(){
-  $('#live').setAttribute('aria-pressed',String(!!live));
+  $('#power').setAttribute('aria-pressed',String(!!live));
+  $('#power span').textContent=live?'Выключить':'Включить';
   $('#play').disabled=!clip;
   $('#play span:last-child').textContent=player?'Стоп':'Слушать';
   $('#play .tri').style.display=player?'none':'';
@@ -473,7 +572,7 @@ function setTarget(b){
 function match(){
   const btn=$('#mmake');btn.disabled=true;
   if(!target)return;
-  if(!clip){$('#mres').textContent=`Образец: около ${Math.round(target.f0)} Гц. Теперь запишите свой голос кнопкой «Записать» наверху.`;return}
+  if(!clip){$('#mres').textContent=`Образец: около ${Math.round(target.f0)} Гц. Теперь запишите свой голос в «Запись и файлы».`;return}
   const me=analyze(clip);
   if(!me){$('#mres').textContent='В вашей записи не слышно голоса — запишите пару фраз.';return}
   const st=Math.max(-12,Math.min(12,Math.round(12*Math.log2(target.f0/me.f0))));
@@ -487,7 +586,7 @@ $('#mrec').onclick=()=>recordToggle($('#mrec'),'Записать образец'
 $('#mmake').onclick=()=>{
   if(!match.v)return;
   const name=$('#mname').value.trim()||'Голос по образцу '+(mine.length+1);
-  saveVoice({...BASE,...match.v,name,desc:'По образцу',color:COLORS[mine.length%COLORS.length],eyes:'round',extra:''});
+  saveVoice({...BASE,...match.v,name,desc:'По образцу',color:COLORS[mine.length%COLORS.length],icon:'audio-waveform'});
   $('#mname').value='';
 };
 
@@ -511,34 +610,32 @@ const FX=[
 $('#fx').innerHTML=FX.map(([n],i)=>`<button data-f="${i}">${n}</button>`).join('');
 $('#fx').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;await audio();FX[+b.dataset.f][1](ctx.currentTime+.02)});
 
-// ---------- stage animation ----------
-const cv=$('#wave'),g2=cv.getContext('2d'),td=new Float32Array(2048),td2=new Float32Array(2048);
-let lvl=0;
+// ---------- spectrum ----------
+const cv=$('#spec'),g2=cv.getContext('2d'),fd=new Uint8Array(1024),BARS=48;
+const lv=new Float32Array(BARS);
 function frame(){
   const w=cv.clientWidth,h=cv.clientHeight,dpr=window.devicePixelRatio||1;
-  if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
   g2.setTransform(dpr,0,0,dpr,0,0);g2.clearRect(0,0,w,h);
-  let rms=0;
-  if(an){
-    an.getFloatTimeDomainData(td);
-    const useMic=micAn&&($('#rec')._rec||$('#mrec')._rec)&&!live;
-    if(useMic)micAn.getFloatTimeDomainData(td2);
-    const d=useMic?td2:td;
-    g2.beginPath();g2.lineWidth=2.5;g2.strokeStyle='#ff3d7f';
-    for(let i=0;i<d.length;i+=4){const x=i/d.length*w,y=h/2+d[i]*h*.9;i?g2.lineTo(x,y):g2.moveTo(x,y);rms+=d[i]*d[i]}
-    g2.stroke();rms=Math.sqrt(rms/(d.length/4));
-  }else{g2.fillStyle='#ff3d7f';g2.fillRect(0,h/2-1,w,2)}
-  lvl+=(Math.min(1,rms*7)-lvl)*.35;
-  const m=$('#blob .m');if(m)m.setAttribute('ry',(3+lvl*20).toFixed(1));
-  const bd=$('#blob .bd');if(bd)bd.setAttribute('transform',`translate(50 52) scale(${(1+lvl*.06).toFixed(3)} ${(1-lvl*.04).toFixed(3)}) translate(-50 -52)`);
+  const src=!live&&micAn&&($('#rec')._rec||$('#mrec')._rec)?micAn:an;
+  if(src)src.getByteFrequencyData(fd);else fd.fill(0);
+  const gap=3,bw=(w-gap*(BARS-1))/BARS;
+  for(let i=0;i<BARS;i++){
+    const a=Math.floor(2*Math.pow(1.09,i)),b=Math.max(a+1,Math.floor(2*Math.pow(1.09,i+1)));
+    let m=0;for(let k=a;k<b&&k<fd.length;k++)m=Math.max(m,fd[k]);
+    lv[i]+=(m/255-lv[i])*.4;
+    const bh=Math.max(4,lv[i]*(h-12));
+    g2.fillStyle=i%2?'#ff3d7f':'#ff6b9b';
+    const x=i*(bw+gap),y=(h-bh)/2;
+    g2.beginPath();g2.roundRect?g2.roundRect(x,y,bw,bh,Math.min(3,bw/2)):g2.rect(x,y,bw,bh);g2.fill();
+  }
   requestAnimationFrame(frame);
 }
 
 // ---------- start ----------
-let last='';try{last=localStorage.getItem(KEY+'.last')||''}catch(e){}
-pick(allVoices().map(v=>v.p).find(p=>p.name===last)||PRESETS[0]);
-status('Выберите голос и нажмите «Живой голос» или «Записать».');
-ui();frame();
+pick(allVoices().map(v=>v.p).find(p=>p.name===recall('last'))||PRESETS[0]);
+status('Нажмите «Включить» и скажите что-нибудь.');
+updateMonitor();ui();frame();
 }
 </script>
 </body>
