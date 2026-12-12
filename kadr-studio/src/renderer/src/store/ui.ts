@@ -24,6 +24,8 @@ interface UIState {
   zoom: number
   scrollX: number
   snapping: boolean
+  /** Main track magnet: the main track never has gaps (clips close up after every edit). */
+  magnetMain: boolean
   quality: PreviewQuality
   lowPower: boolean
   useProxies: boolean
@@ -60,6 +62,7 @@ export const useUI = create<UIState>((set, get) => ({
   zoom: 60,
   scrollX: 0,
   snapping: true,
+  magnetMain: true,
   quality: 0.5,
   lowPower: false,
   useProxies: false,

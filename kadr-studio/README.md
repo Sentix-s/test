@@ -82,7 +82,7 @@ MEDIA=/tmp/kadr-media OUT=/tmp/kadr-out STEPS=$PWD/tests/e2e/steps/captions.mjs 
 - The layout is designed for 1920×1080 and scales down to 1180×700.
 
 ### Timeline
-- Unlimited video, audio, text and effect tracks; the main track has magnetic (ripple) behaviour.
+- Unlimited video, audio, text and effect tracks; a main-track magnet (on by default, toggle in the timeline toolbar) keeps the main track free of gaps.
 - Split, trim (with ripple), move between tracks, snapping, multi-select, rubber-band selection.
 - Copy, cut, paste, duplicate, group and ungroup, delete and ripple delete.
 - Lock, hide and mute tracks; markers, in/out range, zoom and fit.

@@ -11,6 +11,7 @@ import {
   Group,
   Ungroup,
   Magnet,
+  SeparatorVertical,
   ZoomIn,
   ZoomOut,
   Maximize2,
@@ -187,7 +188,7 @@ function TrackHeader({ track, height, onGrip, isMain }: { track: Track; height: 
 export function Timeline() {
   const project = useProject((s) => s.project)
   const ui = useUI()
-  const { zoom, selection, time, snapping, selectedTransition } = ui
+  const { zoom, selection, time, snapping, selectedTransition, magnetMain } = ui
   const scrollRef = useRef<HTMLDivElement>(null)
   const [view, setView] = useState({ left: 0, width: 800, top: 0, height: 300 })
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -577,7 +578,17 @@ export function Timeline() {
           </button>
         )}
         <div className="flex-1" />
-        <IconButton icon={<Magnet size={15} />} title="Snapping (hold Alt to invert)" active={snapping} onClick={() => useUI.setState({ snapping: !snapping })} data-testid="tl-snap" />
+        <IconButton
+          icon={<Magnet size={15} />}
+          title={magnetMain ? 'Main track magnet: on — clips on the main track close up, no gaps' : 'Main track magnet: off — gaps allowed on the main track'}
+          active={magnetMain}
+          onClick={() => {
+            useUI.setState({ magnetMain: !magnetMain })
+            if (!magnetMain) useProject.getState().edit('Main track magnet', () => {}) // closes existing gaps
+          }}
+          data-testid="tl-magnet"
+        />
+        <IconButton icon={<SeparatorVertical size={15} />} title="Snapping (hold Alt to invert)" active={snapping} onClick={() => useUI.setState({ snapping: !snapping })} data-testid="tl-snap" />
         <div className="relative group">
           <IconButton icon={<Plus size={15} />} title="Add track" />
           <div className="absolute right-0 top-7 hidden group-hover:block z-30 w-40 py-1 rounded-lg bg-panel2 border border-line2 shadow-xl">

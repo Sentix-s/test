@@ -15,5 +15,5 @@ await win.waitForFunction(() => !!window.__kadr)
 const shot = async (name) => { const png = await app.evaluate(async ({ BrowserWindow }) => (await BrowserWindow.getAllWindows()[0].webContents.capturePage()).toPNG().toString('base64')); writeFileSync(join(OUT, name), Buffer.from(png, 'base64')) }
 globalThis.win = win; globalThis.shot = shot; globalThis.M = M
 const mod = await import(process.env.STEPS)
-await mod.default({ win, shot, M, app })
+await mod.default({ win, shot, M, app, out: OUT })
 app.process().kill('SIGKILL'); process.exit(0)

@@ -87,8 +87,9 @@ export async function bake(req: BakeRequest, onProgress: (p: number, stage?: str
     }
     case 'interpolate': {
       const out = `${base}.mp4`
+      // pad the tail so minterpolate keeps the last frames, then cut back to the exact length
       await ffmpeg(
-        [...range, '-i', req.mediaPath, '-vf', `minterpolate=fps=${op.fps}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1`, ...VIDEO_OUT, ...(req.hasAudio ? AUDIO_OUT : ['-an']), out],
+        [...range, '-i', req.mediaPath, '-vf', `tpad=stop_mode=clone:stop=4,minterpolate=fps=${op.fps}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,trim=duration=${dur.toFixed(3)}`, ...VIDEO_OUT, ...(req.hasAudio ? AUDIO_OUT : ['-an']), out],
         { duration: dur, onProgress: (p) => onProgress(p, 'Interpolating frames'), signal }
       )
       return { path: out, offset: 0 }

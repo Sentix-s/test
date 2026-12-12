@@ -4,8 +4,11 @@ import { recovery } from './components/dialogs/Dialogs'
 import * as A from './lib/actions'
 import { confirmDiscard, openProject } from './lib/actions'
 import * as AI from './ai/tools'
+import * as ops from '@shared/timeline/ops'
+import { SPEED_PRESETS } from '@shared/speed'
 import { player } from './engine/player'
-import { useProject } from './store/project'
+import { setEditNormalizer, useProject } from './store/project'
+import { mainTrack } from '@shared/timeline/query'
 import { initMediaCacheEvents } from './store/media-cache'
 import { usePresets } from './store/presets'
 import { useUI } from './store/ui'
@@ -13,6 +16,13 @@ import './styles/fonts.css'
 import './styles/app.css'
 
 initMediaCacheEvents()
+
+// Main track magnet: after every committed edit the main track is gap-free.
+setEditNormalizer((d) => {
+  if (!useUI.getState().magnetMain) return
+  const main = mainTrack(d)
+  if (main) ops.closeGaps(d, main.id)
+})
 void usePresets.getState().load()
 
 // ---------------------------------------------------------------- window title
@@ -65,6 +75,6 @@ window.addEventListener('unhandledrejection', (e) => {
 })
 
 // Automation / debugging handle (used by the end-to-end tests).
-;(window as any).__kadr = { A, AI, useProject, useUI, player }
+;(window as any).__kadr = { A, AI, ops, SPEED_PRESETS, useProject, useUI, player }
 
 createRoot(document.getElementById('root')!).render(<App />)

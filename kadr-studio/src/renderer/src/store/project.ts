@@ -47,6 +47,15 @@ interface ProjectState {
   markSaved: (path: string) => void
 }
 
+/**
+ * Invariants applied after every committed edit (e.g. the magnetic main track).
+ * Not applied to live gesture frames, so a drag can pass through gaps freely.
+ */
+let normalizer: ((d: Project) => void) | null = null
+export function setEditNormalizer(fn: ((d: Project) => void) | null) {
+  normalizer = fn
+}
+
 export const useProject = create<ProjectState>((set, get) => ({
   project: newProject(),
   path: null,
@@ -65,6 +74,7 @@ export const useProject = create<ProjectState>((set, get) => ({
     }
     const next = produce(s.project, (d) => {
       recipe(d)
+      normalizer?.(d)
       d.updatedAt = Date.now()
     })
     if (next === s.project) return
@@ -100,7 +110,11 @@ export const useProject = create<ProjectState>((set, get) => ({
       return
     }
     const past = [...s.past, { project: base, label: s.currentLabel, at: Date.now() }].slice(-MAX_HISTORY)
-    set({ gesture: null, past, future: [], currentLabel: label, project: produce(s.project, (d) => void (d.updatedAt = Date.now())) })
+    const project = produce(s.project, (d) => {
+      normalizer?.(d)
+      d.updatedAt = Date.now()
+    })
+    set({ gesture: null, past, future: [], currentLabel: label, project, version: s.version + 1 })
   },
 
   cancelGesture: () => {
