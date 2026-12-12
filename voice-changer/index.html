@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Голосилка — войс-ченджер</title>
+<meta name="claude:search" content="Войс-ченджер в браузере: говорите в микрофон или загрузите запись и слушайте себя бурундуком, роботом, демоном, по рации или под водой. Есть конструктор своего голоса, подгонка под образец голоса персонажа и кнопки звуковых приколов. Яркая жёлтая страница с мультяшным колобком, который открывает рот в такт звуку.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#141218);--card:light-dark(#fffaf0,#211e27);--ink:light-dark(#1a1720,#f5f0e6);--mute:light-dark(#5a5262,#aaa3b4);--line:light-dark(#1a1720,#3b3645);--acc:#ff3d7f;--stage:#1a1720}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header{padding:28px 0 18px}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0;font-weight:800}
+header p{margin:8px 0 0;max-width:64ch;font-size:17px}
+h2{font-size:24px;line-height:1.15;margin:0 0 12px;font-weight:800}
+.top{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--stage);color:#f5f0e6;border-radius:24px;padding:18px;display:grid;gap:12px}
+.blob{display:block;width:min(100%,280px);height:auto;margin:0 auto;overflow:visible}
+#wave{width:100%;height:64px;display:block}
+.now{text-align:center;font-weight:800;font-size:24px;margin:0}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button,.btn{font:inherit;font-weight:600;font-size:16px;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+button:disabled{opacity:.45;cursor:default}
+.stage button,.stage .btn{border-color:#4a4455}
+.stage button:hover:not(:disabled),.stage .btn:hover{border-color:#f5f0e6}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc)!important;color:#fff}
+button:focus-visible,.btn:focus-within,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--acc);flex:none}
+[aria-pressed=true] .dot{background:#fff}
+.tri{width:0;height:0;border-left:12px solid currentColor;border-top:7px solid transparent;border-bottom:7px solid transparent}
+.chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+#status{text-align:center;color:#d4cdde;font-size:15px;min-height:1.5em;margin:0}
+.hint{font-size:13px;color:#aaa3b4;text-align:center;margin:0}
+audio{width:100%;height:44px}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.vw{position:relative}
+.v{width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:16px;border:2px solid var(--line);background:var(--card);text-align:start;min-height:66px;font-weight:400}
+.v svg{width:44px;flex:none;overflow:visible}
+.v b{display:block;font-size:15px;line-height:1.2}
+.v small{display:block;color:var(--mute);font-size:13px;line-height:1.3}
+.v[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)!important}
+.v[aria-pressed=true] small{color:inherit;opacity:.75}
+.v:hover{border-color:var(--acc)}
+.del{position:absolute;top:4px;right:4px;min-height:28px;width:28px;padding:0;justify-content:center;border:0;font-size:18px;color:var(--mute)}
+.del:hover{color:var(--acc)}
+main{display:grid;gap:16px;padding-bottom:32px}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:18px}
+.panel p{margin:0 0 12px;max-width:70ch}
+.sl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 20px}
+.sl label{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:600}
+.sl output{color:var(--mute);font-weight:400;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--acc);height:30px;margin:0}
+input[type=text]{font:inherit;font-size:16px;min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--line);background:transparent;color:inherit;flex:1 1 220px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.fx{display:flex;flex-wrap:wrap;gap:8px}
+.fx button:hover{background:var(--ink);color:var(--bg)}
+.res{font-weight:600}
+.small{font-size:13px;color:var(--mute)}
+.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+footer{padding:0 0 32px;font-size:14px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Голосилка</h1>
+<p>Говорите в микрофон или загрузите запись — и слушайте себя бурундуком, роботом, демоном, по рации или своим собственным голосом из конструктора.</p>
+</header>
+
+<div class="top">
+<section class="stage" aria-label="Сцена">
+  <svg class="blob" id="blob" viewBox="0 -14 100 114" aria-hidden="true"></svg>
+  <p class="now" id="now">Обычный</p>
+  <canvas id="wave" aria-hidden="true"></canvas>
+  <div class="ctrl">
+    <button id="live" aria-pressed="false"><span class="dot"></span>Живой голос</button>
+    <button id="rec" aria-pressed="false"><span class="dot"></span><span>Записать</span></button>
+    <button id="play" disabled><span class="tri"></span><span>Слушать</span></button>
+    <label class="btn">Загрузить аудио<input type="file" id="file" accept="audio/*,video/*" hidden></label>
+  </div>
+  <div class="ctrl">
+    <label class="chk"><input type="checkbox" id="rev">Задом наперёд</label>
+    <button id="save" disabled>Сохранить WAV</button>
+  </div>
+  <audio id="out" controls hidden></audio>
+  <p id="status" role="status">Выберите голос справа и нажмите «Живой голос» или «Записать».</p>
+  <p class="hint">Для живого голоса наденьте наушники — иначе динамики засвистят.</p>
+</section>
+
+<section aria-labelledby="vh">
+  <h2 id="vh">Голоса</h2>
+  <div class="vgrid" id="voices"></div>
+</section>
+</div>
+
+<main>
+<section class="panel" aria-labelledby="lh" style="margin-top:16px">
+  <h2 id="lh">Конструктор голоса</h2>
+  <p>Крутите ручки — звук меняется сразу. Понравилось — назовите и сохраните, голос появится в списке.</p>
+  <div class="sl" id="sliders"></div>
+  <div class="row">
+    <input type="text" id="vname" placeholder="Название, например «Злой гном»" maxlength="40">
+    <button id="vsave" class="solid">Сохранить голос</button>
+    <button id="vreset">Сбросить</button>
+  </div>
+</section>
+
+<div class="two">
+<section class="panel" aria-labelledby="mh">
+  <h2 id="mh">Голос по образцу</h2>
+  <p>Дайте 10–30 секунд голоса персонажа, друга или своего «второго я». Голосилка сравнит его с вашей записью и подгонит высоту и тембр. Это подстройка, а не нейросеть: манеру и интонации изображайте сами, как пародист.</p>
+  <div class="row">
+    <label class="btn">Файл образца<input type="file" id="mfile" accept="audio/*,video/*" hidden></label>
+    <button id="mrec" aria-pressed="false"><span class="dot"></span><span>Записать образец</span></button>
+  </div>
+  <p class="res" id="mres" style="margin-top:12px">Образца пока нет.</p>
+  <div class="row">
+    <input type="text" id="mname" placeholder="Как назвать голос" maxlength="40">
+    <button id="mmake" class="solid" disabled>Создать голос</button>
+  </div>
+  <p class="small" style="margin-top:12px">Берите свой голос или голос того, кто не против. Выдавать себя за реального человека, чтобы кого-то обмануть, — плохая затея.</p>
+</section>
+
+<section class="panel" aria-labelledby="fh">
+  <h2 id="fh">Приколы</h2>
+  <p>Звуки для пауз и неловких моментов. Играют поверх живого голоса.</p>
+  <div class="fx" id="fx"></div>
+</section>
+</div>
+</main>
+
+<footer>Всё обрабатывается в вашем браузере, записи никуда не отправляются. Свои голоса хранятся только в этом браузере.</footer>
+</div>
+
+<script>
+// Pitch shifter: two crossfaded read taps on a delay line. Also runs inside the AudioWorklet (via toString).
+class Shifter{
+  constructor(sr){this.n=65536;this.b=new Float32Array(this.n);this.w=Math.round(sr*.07);this.p=0;this.i=0;this.ratio=1;this.dry=0}
+  run(a,o){
+    const b=this.b,M=this.n-1,w=this.w,r=this.ratio,dry=this.dry,inc=(1-r)/w,same=Math.abs(r-1)<1e-3;
+    for(let k=0;k<a.length;k++){
+      const x=a[k];b[this.i]=x;let y=x;
+      if(!same){
+        let p=this.p+inc;p-=Math.floor(p);this.p=p;y=0;
+        for(let t=0;t<2;t++){
+          const q=t?(p+.5)%1:p,pos=this.i-q*w-1,f=Math.floor(pos),fr=pos-f,s0=b[f&M],s1=b[(f+1)&M],s=Math.sin(Math.PI*q);
+          y+=s*s*(s0+(s1-s0)*fr);
+        }
+      }
+      o[k]=y+dry*x;this.i=(this.i+1)&M;
+    }
+  }
+}
+{
+const $=s=>document.querySelector(s);
+const pct=v=>Math.round(v*100)+'%';
+const BASE={pitch:0,dry:0,ring:0,vib:0,vibRate:5,drive:0,noise:0,low:0,high:20000,bright:0,chorus:0,echo:.25,fb:.35,echoMix:0,rev:0,vol:1};
+const P=(name,desc,color,eyes,extra,o)=>({name,desc,color,eyes,extra,...BASE,...o});
+const PRESETS=[
+  P('Обычный','Без изменений','#c9c3b6','round','',{}),
+  P('Бурундук','Писклявый и шустрый','#ff9f1c','round','ears',{pitch:9,bright:3}),
+  P('Гелий','Надышался шарика','#7bdff2','round','',{pitch:5,bright:6,low:180}),
+  P('Мультяшка','Голос из мультика','#ffb4d0','round','',{pitch:6,vib:.15,vibRate:6,bright:4}),
+  P('Великан','Огромный и добрый','#8ac926','sleepy','',{pitch:-6,high:6000,rev:.15}),
+  P('Монстр','Рычит из-под кровати','#6a994e','angry','horns',{pitch:-10,drive:.5,high:3500,rev:.2}),
+  P('Демон','Два голоса сразу','#e63946','angry','horns',{pitch:-12,dry:.55,drive:.3,rev:.35,echoMix:.25,echo:.18,fb:.3}),
+  P('Робот','Бип-буп, человек','#a0aec0','square','antenna',{ring:80,drive:.2,bright:2}),
+  P('Пришелец','Прилетел с Марса','#b5e48c','round','antenna',{pitch:3,ring:420,vib:.5,vibRate:8,chorus:.5}),
+  P('Рация','Приём, как слышно?','#ffd166','square','',{low:600,high:2800,drive:.6,noise:.45}),
+  P('Телефон','Звонок из 2005-го','#90be6d','round','',{low:350,high:3400,drive:.2}),
+  P('Под водой','Буль-буль','#4cc9f0','sleepy','',{pitch:-2,high:550,vib:.6,vibRate:3,rev:.3}),
+  P('Пьяный','Ик... шатается','#f4a261','sleepy','',{pitch:-2,vib:1,vibRate:1.2,echoMix:.15,echo:.12,fb:.2}),
+  P('Старичок','Дрожит и шамкает','#d4a373','sleepy','',{pitch:1,vib:.5,vibRate:6.5,low:250,high:4500}),
+  P('Призрак','Ууу-ууу','#e0e1dd','sleepy','',{pitch:2,vib:.3,vibRate:5,rev:.7,low:300,chorus:.5,echoMix:.3,echo:.35,fb:.4}),
+  P('Пещера','Эхо-эхо-эхо','#9c89b8','round','',{echoMix:.45,echo:.28,fb:.45,rev:.4}),
+  P('Стадион','Голос в микрофон','#f15bb5','round','',{rev:.8,echoMix:.3,echo:.5,fb:.3,low:150}),
+  P('Хор','Вас много','#ffe066','round','',{chorus:1,rev:.4}),
+];
+const SL=[
+  ['pitch','Высота',-12,12,1,v=>(v>0?'+':'')+v+' пт'],
+  ['dry','Свой голос поверх',0,1,.05,pct],
+  ['ring','Робот',0,800,10,v=>v?v+' Гц':'выкл'],
+  ['vib','Дрожание',0,1,.05,pct],
+  ['vibRate','Скорость дрожания',.5,12,.5,v=>v+' Гц'],
+  ['drive','Хрип',0,1,.05,pct],
+  ['noise','Помехи',0,1,.05,pct],
+  ['low','Срез басов',0,1000,10,v=>v?v+' Гц':'выкл'],
+  ['high','Срез верхов',500,20000,100,v=>v>=20000?'выкл':(v/1000).toFixed(1)+' кГц'],
+  ['bright','Яркость',-12,12,1,v=>(v>0?'+':'')+v+' дБ'],
+  ['chorus','Хор',0,1,.05,pct],
+  ['echoMix','Эхо',0,1,.05,pct],
+  ['echo','Задержка эха',.05,.8,.01,v=>Math.round(v*1000)+' мс'],
+  ['fb','Повторы эха',0,.85,.05,pct],
+  ['rev','Зал',0,1,.05,pct],
+  ['vol','Громкость',0,2,.05,pct],
+];
+const COLORS=['#ff9f1c','#7bdff2','#f15bb5','#8ac926','#9c89b8','#4cc9f0','#ffd166','#e63946'];
+const KEY='golosilka.voices.v1';
+let mine=[];try{mine=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(mine))mine=[]}catch(e){mine=[]}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(mine))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let base=PRESETS[0],cur={...base},edited=false;
+
+// ---------- faces ----------
+const INK='#1a1720';
+const pup=(dx=0)=>`<circle cx="${38+dx}" cy="44" r="4.5" fill="${INK}"/><circle cx="${62+dx}" cy="44" r="4.5" fill="${INK}"/>`;
+const EYES={
+  round:`<circle cx="36" cy="42" r="10" fill="#fff"/><circle cx="64" cy="42" r="10" fill="#fff"/>`+pup(),
+  angry:`<circle cx="36" cy="44" r="9" fill="#fff"/><circle cx="64" cy="44" r="9" fill="#fff"/>`+pup()+`<path d="M23 29 L46 37 M77 29 L54 37" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`,
+  sleepy:`<path d="M26 42 Q36 50 46 42 M54 42 Q64 50 74 42" stroke="${INK}" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+  square:`<rect x="25" y="34" width="22" height="15" rx="3" fill="#fff"/><rect x="53" y="34" width="22" height="15" rx="3" fill="#fff"/><rect x="33" y="38" width="7" height="7" fill="${INK}"/><rect x="61" y="38" width="7" height="7" fill="${INK}"/>`
+};
+const EXTRA={
+  horns:`<path d="M20 26 L24 2 L38 16Z M80 26 L76 2 L62 16Z" fill="${INK}"/>`,
+  antenna:`<path d="M50 9 V-4" stroke="${INK}" stroke-width="4"/><circle cx="50" cy="-7" r="6" fill="#ff3d7f"/>`,
+  ears:`<circle cx="18" cy="20" r="12" fill="COL" stroke="${INK}" stroke-width="3"/><circle cx="82" cy="20" r="12" fill="COL" stroke="${INK}" stroke-width="3"/>`
+};
+function face(p,mouth){
+  const c=/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#c9c3b6';
+  return (EXTRA[p.extra]||'').replace(/COL/g,c)+`<g class="bd"><circle cx="50" cy="52" r="44" fill="${c}" stroke="${INK}" stroke-width="3"/>${EYES[p.eyes]||EYES.round}<ellipse class="m" cx="50" cy="72" rx="13" ry="${mouth}" fill="${INK}"/></g>`;
+}
+
+// ---------- UI: voices ----------
+function allVoices(){return [...PRESETS.map(p=>({p,own:false})),...mine.map(p=>({p,own:true}))]}
+function drawVoices(){
+  $('#voices').innerHTML=allVoices().map(({p,own},i)=>`<div class="vw"><button class="v" data-i="${i}" aria-pressed="${p===base}"><svg viewBox="0 -14 100 114" aria-hidden="true">${face(p,5)}</svg><span><b>${esc(p.name)}</b><small>${esc(p.desc||'')}</small></span></button>${own?`<button class="del" data-d="${i-PRESETS.length}" aria-label="Удалить голос ${esc(p.name)}">×</button>`:''}</div>`).join('');
+}
+function drawStage(){
+  $('#blob').innerHTML=face(cur,3);
+  $('#now').textContent=base.name+(edited?' (изменён)':'');
+}
+$('#voices').addEventListener('click',e=>{
+  const d=e.target.closest('.del');
+  if(d){const k=+d.dataset.d,gone=mine[k];mine.splice(k,1);store();if(base===gone)pick(PRESETS[0]);else drawVoices();status(`Голос «${gone.name}» удалён.`);return}
+  const b=e.target.closest('.v');if(b)pick(allVoices()[+b.dataset.i].p);
+});
+function pick(p){
+  base=p;cur={...BASE,...p};edited=false;
+  try{localStorage.setItem(KEY+'.last',p.name)}catch(e){}
+  drawVoices();drawStage();setSliders();changed(true);
+}
+
+// ---------- UI: sliders ----------
+$('#sliders').innerHTML=SL.map(([k,l,a,b,s])=>`<div><label for="s-${k}">${l}<output id="o-${k}"></output></label><input type="range" id="s-${k}" min="${a}" max="${b}" step="${s}"></div>`).join('');
+function setSliders(){for(const [k,,,,,f] of SL){$('#s-'+k).value=cur[k];$('#o-'+k).textContent=f(cur[k])}}
+$('#sliders').addEventListener('input',e=>{
+  const k=e.target.id.slice(2),d=SL.find(s=>s[0]===k);if(!d)return;
+  cur[k]=+e.target.value;$('#o-'+k).textContent=d[5](cur[k]);
+  if(!edited){edited=true;drawStage()}
+  changed(false);
+});
+$('#vreset').onclick=()=>pick(base);
+$('#vsave').onclick=()=>{
+  const name=$('#vname').value.trim()||base.name+' — мой';
+  saveVoice({...cur,name,desc:'Мой голос',color:base.color,eyes:base.eyes,extra:base.extra});
+  $('#vname').value='';
+};
+function saveVoice(v){
+  const k=mine.findIndex(m=>m.name===v.name);
+  if(k>=0)mine[k]=v;else mine.push(v);
+  store();base=v;cur={...BASE,...v};edited=false;
+  drawVoices();drawStage();setSliders();changed(true);
+  status(`Голос «${v.name}» сохранён.`);
+}
+
+// ---------- audio engine ----------
+let ctx=null,an=null,micAn=null,mic=null,micSrc=null,useWorklet=false,live=null,player=null,clip=null,clipName='',lastWav=null,renderId=0,timer=0;
+const inFrame=(()=>{try{return window.top!==window}catch(e){return true}})();
+const status=t=>{$('#status').textContent=t};
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const WK=`
+registerProcessor('shifter',class extends AudioWorkletProcessor{
+  constructor(){super();this.s=new Shifter(sampleRate);this.port.onmessage=e=>Object.assign(this.s,e.data)}
+  process(i,o){const a=i[0]&&i[0][0],b=o[0][0];if(!a){b.fill(0);return true}this.s.run(a,b);return true}
+});`;
+async function audio(){
+  if(!ctx){
+    const AC=window.AudioContext||window.webkitAudioContext;
+    ctx=new AC({latencyHint:'interactive'});
+    an=ctx.createAnalyser();an.fftSize=2048;an.connect(ctx.destination);
+  }
+  if(ctx.state==='suspended')await ctx.resume();
+  if(!useWorklet&&ctx.audioWorklet&&!audio.tried){
+    audio.tried=true;
+    try{const u=URL.createObjectURL(new Blob([Shifter.toString()+WK],{type:'text/javascript'}));await ctx.audioWorklet.addModule(u);useWorklet=true}catch(e){useWorklet=false}
+  }
+  return ctx;
+}
+const caches=new Map();
+function noiseBuf(c){const k='n'+c.sampleRate;if(!caches.has(k)){const n=c.sampleRate*2,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;caches.set(k,b)}return caches.get(k)}
+function irBuf(c){const k='r'+c.sampleRate;if(!caches.has(k)){const n=Math.round(c.sampleRate*2.8),b=c.createBuffer(2,n,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3.2)}caches.set(k,b)}return caches.get(k)}
+
+// Effect chain after the pitch shifter. Works on live and offline contexts.
+function chain(c,input,p){
+  const stops=[],G=v=>{const g=c.createGain();g.gain.value=v;return g};
+  const osc=f=>{const o=c.createOscillator();o.frequency.value=f;o.start();stops.push(o);return o};
+  const filt=(type,f,q,gain)=>{const x=c.createBiquadFilter();x.type=type;x.frequency.value=f;x.Q.value=q;if(gain!=null)x.gain.value=gain;return x};
+  let n=input;
+  if(p.ring>0){const g=G(0);osc(p.ring).connect(g.gain);n.connect(g);n=g}
+  if(p.vib>0){const D=p.vib*.12/(2*Math.PI*p.vibRate),d=c.createDelay(.5);d.delayTime.value=D+.003;osc(p.vibRate).connect(G(D)).connect(d.delayTime);n.connect(d);n=d}
+  if(p.drive>0){const k=1+p.drive*40,ws=c.createWaveShaper(),cv=new Float32Array(1024);for(let i=0;i<1024;i++)cv[i]=Math.tanh(k*(i/511.5-1))/Math.tanh(k);ws.curve=cv;ws.oversample='2x';const g=G(1-p.drive*.45);n.connect(ws).connect(g);n=g}
+  if(p.noise>0){const s=c.createBufferSource();s.buffer=noiseBuf(c);s.loop=true;s.start();stops.push(s);const m=G(1);s.connect(G(p.noise*.06)).connect(m);n.connect(m);n=m}
+  if(p.low>20){const f=filt('highpass',p.low,.9);n.connect(f);n=f}
+  if(p.high<19900){const f=filt('lowpass',p.high,.9);n.connect(f);n=f}
+  if(p.bright){const f=filt('highshelf',2500,.7,p.bright);n.connect(f);n=f}
+  if(p.chorus>0){const m=G(1);n.connect(m);[.019,.026,.033,.041].forEach((t,i)=>{const d=c.createDelay(.2);d.delayTime.value=t;osc(.25+i*.17).connect(G(.0025)).connect(d.delayTime);n.connect(d).connect(G(p.chorus*.55)).connect(m)});n=m}
+  const out=G(p.vol);n.connect(out);
+  if(p.echoMix>0){const d=c.createDelay(2);d.delayTime.value=p.echo;const fb=G(p.fb);n.connect(d);d.connect(fb).connect(d);d.connect(G(p.echoMix)).connect(out)}
+  if(p.rev>0){const cv=c.createConvolver();cv.buffer=irBuf(c);n.connect(cv).connect(G(p.rev*.9)).connect(out)}
+  return {out,stop(){for(const s of stops){try{s.stop()}catch(e){}}try{input.disconnect()}catch(e){}out.disconnect()}};
+}
+function mono(b){const n=b.length,x=new Float32Array(n);for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)x[i]+=d[i]/b.numberOfChannels}return x}
+async function render(buf,p,reverse){
+  const sr=buf.sampleRate,x=mono(buf);if(reverse)x.reverse();
+  const s=new Shifter(sr);s.ratio=2**(p.pitch/12);s.dry=p.dry;
+  const y=new Float32Array(x.length);s.run(x,y);
+  const tail=Math.min(6,.3+p.rev*2.8+(p.echoMix>0?p.echo*Math.log(.01)/Math.log(Math.max(p.fb,.05)):0));
+  const OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  const oc=new OC(2,Math.ceil((x.length/sr+tail)*sr),sr);
+  const b=oc.createBuffer(1,y.length,sr);b.copyToChannel(y,0);
+  const src=oc.createBufferSource();src.buffer=b;
+  chain(oc,src,p).out.connect(oc.destination);src.start();
+  const r=await oc.startRendering();
+  let pk=0;for(let c=0;c<2;c++){const d=r.getChannelData(c);for(let i=0;i<d.length;i++){const a=Math.abs(d[i]);if(a>pk)pk=a}}
+  if(pk>.98){const g=.98/pk;for(let c=0;c<2;c++){const d=r.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=g}}
+  return r;
+}
+function wav(b){
+  const ch=b.numberOfChannels,n=b.length,sr=b.sampleRate,buf=new ArrayBuffer(44+n*ch*2),v=new DataView(buf);
+  const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*ch*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*ch*2,true);
+  const d=[];for(let c=0;c<ch;c++)d.push(b.getChannelData(c));
+  let o=44;for(let i=0;i<n;i++)for(let c=0;c<ch;c++){const s=Math.max(-1,Math.min(1,d[c][i]));v.setInt16(o,s<0?s*32768:s*32767,true);o+=2}
+  return new Blob([buf],{type:'audio/wav'});
+}
+
+// ---------- microphone ----------
+async function getMic(){
+  if(mic&&mic.active)return mic;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nomic');
+  mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:false}});
+  micSrc=ctx.createMediaStreamSource(mic);micAn=ctx.createAnalyser();micAn.fftSize=2048;micSrc.connect(micAn);
+  return mic;
+}
+function micError(e){
+  console.warn(e);
+  status(inFrame
+    ?'Здесь браузер не даёт микрофон. Загрузите аудиофайл (на телефоне кнопка сразу предложит записать) или откройте голосилку как отдельный файл — там работает и живой голос.'
+    :'Микрофон недоступен: разрешите доступ к нему в адресной строке браузера и попробуйте ещё раз.');
+}
+function makeShifter(){
+  if(useWorklet){const n=new AudioWorkletNode(ctx,'shifter',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});return {node:n,set:o=>n.port.postMessage(o)}}
+  const s=new Shifter(ctx.sampleRate),n=ctx.createScriptProcessor(1024,1,1);
+  n.onaudioprocess=e=>s.run(e.inputBuffer.getChannelData(0),e.outputBuffer.getChannelData(0));
+  return {node:n,set:o=>Object.assign(s,o)};
+}
+function applyLive(){
+  if(!live)return;
+  if(live.ch)live.ch.stop();
+  live.sh.set({ratio:2**(cur.pitch/12),dry:cur.dry});
+  live.ch=chain(ctx,live.sh.node,cur);live.ch.out.connect(an);
+}
+$('#live').onclick=async()=>{
+  if(live){live.ch.stop();micSrc.disconnect(live.sh.node);live=null;ui();status('Живой голос выключен.');return}
+  try{await audio();await getMic()}catch(e){micError(e);return}
+  const sh=makeShifter();micSrc.connect(sh.node);live={sh,ch:null};applyLive();ui();
+  status(`Говорите! Сейчас: ${cur.name}. Голос можно менять на ходу.`);
+};
+
+// one recorder helper for the main clip and for the sample
+async function recordToggle(btn,label,done){
+  if(btn._rec){btn._rec.stop();return}
+  try{await audio();await getMic()}catch(e){micError(e);return}
+  if(!window.MediaRecorder){status('Этот браузер не умеет записывать. Загрузите файл.');return}
+  const chunks=[],r=new MediaRecorder(mic),t0=Date.now(),span=btn.querySelector('span:last-child');
+  r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  r.onstop=async()=>{
+    clearInterval(btn._t);btn._rec=null;btn.setAttribute('aria-pressed','false');span.textContent=label;
+    const blob=new Blob(chunks,{type:chunks[0]&&chunks[0].type||'audio/webm'});
+    try{done(await ctx.decodeAudioData(await blob.arrayBuffer()))}catch(e){status('Запись не получилась, попробуйте ещё раз.')}
+  };
+  r.start();btn._rec=r;btn.setAttribute('aria-pressed','true');
+  span.textContent='Стоп 0:00';btn._t=setInterval(()=>{span.textContent='Стоп '+fmt((Date.now()-t0)/1000)},250);
+}
+$('#rec').onclick=()=>{stopPlay();if(!$('#rec')._rec)status('Идёт запись… Скажите что-нибудь смешное.');recordToggle($('#rec'),'Записать',b=>setClip(b,'Запись'))};
+async function loadFile(f,done){
+  if(!f)return;
+  try{await audio();done(await ctx.decodeAudioData(await f.arrayBuffer()))}catch(e){status('Не получилось прочитать этот файл. Подойдут mp3, wav, ogg, m4a или видео со звуком.')}
+}
+$('#file').onchange=e=>{const f=e.target.files[0];loadFile(f,b=>setClip(b,f.name.replace(/\.[^.]+$/,'')));e.target.value=''};
+function setClip(b,name){
+  if(b.duration>300){status('Файл длиннее 5 минут — возьмите кусочек покороче.');return}
+  clip=b;clipName=`${name} · ${fmt(b.duration)}`;ui();match();playClip();
+}
+
+// ---------- playback ----------
+function stopPlay(){if(player){player.onended=null;try{player.stop()}catch(e){}player=null;ui()}}
+async function playClip(){
+  if(!clip){status('Сначала запишите голос или загрузите файл.');return}
+  await audio();stopPlay();const id=++renderId;status('Обрабатываю…');
+  let r;try{r=await render(clip,cur,$('#rev').checked)}catch(e){console.warn(e);status('Не получилось обработать звук.');return}
+  if(id!==renderId)return;
+  const s=ctx.createBufferSource();s.buffer=r;s.connect(an);
+  s.onended=()=>{if(player===s){player=null;ui();status(`Готово: ${cur.name} — ${clipName}. Можно выбрать другой голос и послушать ещё.`)}};
+  s.start();player=s;ui();
+  lastWav=wav(r);const out=$('#out');if(out.src)URL.revokeObjectURL(out.src);out.src=URL.createObjectURL(lastWav);out.hidden=false;
+  status(`Играет: ${cur.name} — ${clipName}`);
+}
+$('#play').onclick=()=>{if(player){stopPlay();renderId++;status('Остановлено.')}else playClip()};
+$('#rev').onchange=()=>{if(clip)playClip()};
+const fileName=()=>`golosilka-${(base.name+(edited?'-mod':'')).replace(/[^\p{L}\p{N}]+/gu,'-')}.wav`;
+let dl=null;
+$('#save').onclick=async()=>{
+  if(!lastWav)return;
+  if(dl){try{await dl.save({filename:fileName(),data:lastWav});status('Файл сохранён.')}catch(e){status('Сохранение отменено.')}return}
+  const a=document.createElement('a');a.href=$('#out').src;a.download=fileName();document.body.appendChild(a);a.click();a.remove();
+  if(inFrame)status('Если файл не скачался, сохраните его через меню плеера (три точки справа).');
+};
+if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
+
+// a voice or slider changed: refresh whatever is sounding
+function changed(now){
+  clearTimeout(timer);
+  timer=setTimeout(()=>{applyLive();if(player)playClip()},now?0:(player?350:60));
+}
+function ui(){
+  $('#live').setAttribute('aria-pressed',String(!!live));
+  $('#play').disabled=!clip;
+  $('#play span:last-child').textContent=player?'Стоп':'Слушать';
+  $('#play .tri').style.display=player?'none':'';
+  $('#save').disabled=!lastWav;
+}
+
+// ---------- voice by sample ----------
+let target=null;
+function analyze(b){
+  const x=mono(b),sr=b.sampleRate,step=Math.max(1,Math.round(sr/16000)),fs=sr/step;
+  const len=Math.min(Math.floor(x.length/step),Math.floor(fs*20)),y=new Float32Array(len);
+  for(let i=0;i<len;i++)y[i]=x[i*step];
+  const N=512,hop=768,minL=Math.floor(fs/500),maxL=Math.ceil(fs/65),f0=[];
+  let tot=0;for(let i=0;i<len;i++)tot+=y[i]*y[i];
+  const thr=Math.max(.005,Math.sqrt(tot/Math.max(1,len))*.6);let ed=0,ex=0;
+  const r=new Float32Array(maxL+1);
+  for(let s=0;s+N+maxL<len;s+=hop){
+    let e=0;for(let i=0;i<N;i++)e+=y[s+i]*y[s+i];
+    if(Math.sqrt(e/N)<thr)continue;
+    for(let i=1;i<N;i++){const d=y[s+i]-y[s+i-1];ed+=d*d;ex+=y[s+i]*y[s+i]}
+    let best=0;
+    for(let L=minL;L<=maxL;L++){let c=0,e2=0;for(let i=0;i<N;i++){const v=y[s+i+L];c+=y[s+i]*v;e2+=v*v}r[L]=c/Math.sqrt(e*e2+1e-12);if(r[L]>best)best=r[L]}
+    if(best<.6)continue;
+    for(let L=minL+1;L<maxL;L++)if(r[L]>=best*.92&&r[L]>=r[L-1]&&r[L]>=r[L+1]){f0.push(fs/L);break}
+  }
+  if(f0.length<5)return null;
+  f0.sort((a,b)=>a-b);
+  return {f0:f0[f0.length>>1],tilt:ed/(ex||1)};
+}
+function setTarget(b){
+  target=analyze(b);
+  if(!target){$('#mres').textContent='В образце не слышно голоса. Нужна речь без музыки, 10–30 секунд.';match();return}
+  match();
+}
+function match(){
+  const btn=$('#mmake');btn.disabled=true;
+  if(!target)return;
+  if(!clip){$('#mres').textContent=`Образец: около ${Math.round(target.f0)} Гц. Теперь запишите свой голос кнопкой «Записать» наверху.`;return}
+  const me=analyze(clip);
+  if(!me){$('#mres').textContent='В вашей записи не слышно голоса — запишите пару фраз.';return}
+  const st=Math.max(-12,Math.min(12,Math.round(12*Math.log2(target.f0/me.f0))));
+  const br=Math.max(-12,Math.min(12,Math.round(8*Math.log10(target.tilt/me.tilt))));
+  match.v={pitch:st,bright:br};
+  $('#mres').textContent=`Образец ~${Math.round(target.f0)} Гц, вы ~${Math.round(me.f0)} Гц → высота ${st>0?'+':''}${st} пт, яркость ${br>0?'+':''}${br} дБ.`;
+  btn.disabled=false;
+}
+$('#mfile').onchange=e=>{loadFile(e.target.files[0],setTarget);e.target.value=''};
+$('#mrec').onclick=()=>recordToggle($('#mrec'),'Записать образец',setTarget);
+$('#mmake').onclick=()=>{
+  if(!match.v)return;
+  const name=$('#mname').value.trim()||'Голос по образцу '+(mine.length+1);
+  saveVoice({...BASE,...match.v,name,desc:'По образцу',color:COLORS[mine.length%COLORS.length],eyes:'round',extra:''});
+  $('#mname').value='';
+};
+
+// ---------- sound gags ----------
+let bus=null;
+const fxOut=()=>{if(!bus){bus=ctx.createGain();bus.gain.value=.5;bus.connect(an)}return bus};
+function env(g,t,a,hold,rel,peak){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.setValueAtTime(peak,t+a+hold);g.gain.exponentialRampToValueAtTime(.0001,t+a+hold+rel)}
+function voice(type,f,t,dur,peak,dest,a=.01,rel=.08){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(f,t);env(g,t,a,Math.max(0,dur-a-rel),rel,peak);o.connect(g).connect(dest);o.start(t);o.stop(t+dur+.05);return o}
+function noise(t,dur,peak,dest,type,f){const s=ctx.createBufferSource(),g=ctx.createGain(),fl=ctx.createBiquadFilter();s.buffer=noiseBuf(ctx);fl.type=type;fl.frequency.value=f;env(g,t,.005,0,dur,peak);s.connect(fl).connect(g).connect(dest);s.start(t);s.stop(t+dur+.05)}
+const FX=[
+  ['Горн',t=>{const ws=ctx.createWaveShaper(),cv=new Float32Array(256);for(let i=0;i<256;i++)cv[i]=Math.tanh(4*(i/127.5-1));ws.curve=cv;const lp=ctx.createBiquadFilter();lp.frequency.value=3000;ws.connect(lp).connect(fxOut());
+    [[0,.22],[.3,1.1]].forEach(([d,l])=>[466,587,698].forEach(f=>{const o=voice('sawtooth',f,t+d,l,.12,ws,.02,.15);o.frequency.linearRampToValueAtTime(f*.97,t+d+l)}))}],
+  ['Ба-дум-тсс',t=>{[[0,190],[.17,130]].forEach(([d,f])=>{const o=voice('sine',f,t+d,.25,.9,fxOut(),.003,.22);o.frequency.exponentialRampToValueAtTime(f*.45,t+d+.25)});noise(t+.42,.9,.35,fxOut(),'highpass',6500)}],
+  ['Цензура',t=>{voice('sine',1000,t,.7,.35,fxOut(),.005,.02)}],
+  ['Пружина',t=>{const o=voice('sine',140,t,.9,.6,fxOut(),.005,.6),l=ctx.createOscillator(),g=ctx.createGain();o.frequency.exponentialRampToValueAtTime(480,t+.5);l.frequency.value=14;g.gain.setValueAtTime(90,t);g.gain.exponentialRampToValueAtTime(1,t+.9);l.connect(g).connect(o.frequency);l.start(t);l.stop(t+1)}],
+  ['Сирена',t=>{const o=voice('triangle',800,t,2,.4,fxOut(),.05,.2),l=ctx.createOscillator(),g=ctx.createGain();l.frequency.value=1.5;g.gain.value=320;l.connect(g).connect(o.frequency);l.start(t);l.stop(t+2.1)}],
+  ['Пук',t=>{const lp=ctx.createBiquadFilter();lp.frequency.value=380;lp.Q.value=4;lp.connect(fxOut());const o=voice('sawtooth',95,t,.85,.9,lp,.03,.3),l=ctx.createOscillator(),g=ctx.createGain();o.frequency.exponentialRampToValueAtTime(55,t+.85);l.type='square';l.frequency.value=17;g.gain.value=22;l.connect(g).connect(o.frequency);l.start(t);l.stop(t+.9);noise(t,.5,.15,lp,'lowpass',300)}],
+  ['Грустный тромбон',t=>{[293.66,277.18,261.63,246.94].forEach((f,i)=>{const d=t+i*.5,l=i===3?1.5:.45,lp=ctx.createBiquadFilter();lp.Q.value=3;lp.frequency.setValueAtTime(350,d);lp.frequency.linearRampToValueAtTime(1500,d+.2);lp.connect(fxOut());const o=voice('sawtooth',f,d,l,.4,lp,.03,.15);
+    if(i===3){const v=ctx.createOscillator(),g=ctx.createGain();v.frequency.value=5.5;g.gain.value=7;v.connect(g).connect(o.frequency);v.start(d+.3);v.stop(d+l)}})}],
+];
+$('#fx').innerHTML=FX.map(([n],i)=>`<button data-f="${i}">${n}</button>`).join('');
+$('#fx').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;await audio();FX[+b.dataset.f][1](ctx.currentTime+.02)});
+
+// ---------- stage animation ----------
+const cv=$('#wave'),g2=cv.getContext('2d'),td=new Float32Array(2048),td2=new Float32Array(2048);
+let lvl=0;
+function frame(){
+  const w=cv.clientWidth,h=cv.clientHeight,dpr=window.devicePixelRatio||1;
+  if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  g2.setTransform(dpr,0,0,dpr,0,0);g2.clearRect(0,0,w,h);
+  let rms=0;
+  if(an){
+    an.getFloatTimeDomainData(td);
+    const useMic=micAn&&($('#rec')._rec||$('#mrec')._rec)&&!live;
+    if(useMic)micAn.getFloatTimeDomainData(td2);
+    const d=useMic?td2:td;
+    g2.beginPath();g2.lineWidth=2.5;g2.strokeStyle='#ff3d7f';
+    for(let i=0;i<d.length;i+=4){const x=i/d.length*w,y=h/2+d[i]*h*.9;i?g2.lineTo(x,y):g2.moveTo(x,y);rms+=d[i]*d[i]}
+    g2.stroke();rms=Math.sqrt(rms/(d.length/4));
+  }else{g2.fillStyle='#ff3d7f';g2.fillRect(0,h/2-1,w,2)}
+  lvl+=(Math.min(1,rms*7)-lvl)*.35;
+  const m=$('#blob .m');if(m)m.setAttribute('ry',(3+lvl*20).toFixed(1));
+  const bd=$('#blob .bd');if(bd)bd.setAttribute('transform',`translate(50 52) scale(${(1+lvl*.06).toFixed(3)} ${(1-lvl*.04).toFixed(3)}) translate(-50 -52)`);
+  requestAnimationFrame(frame);
+}
+
+// ---------- start ----------
+let last='';try{last=localStorage.getItem(KEY+'.last')||''}catch(e){}
+pick(allVoices().map(v=>v.p).find(p=>p.name===last)||PRESETS[0]);
+status('Выберите голос и нажмите «Живой голос» или «Записать».');
+ui();frame();
+}
+</script>
+</body>
+</html>
