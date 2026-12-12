@@ -40,6 +40,7 @@
     switcher.classList.remove('open');
     renderServices(); renderFaq(); renderSelect();
     if (modalKey) renderModal(modalKey, false);
+    document.dispatchEvent(new CustomEvent('langchange', { detail: lang }));
   }
 
   $$('[data-lang]').forEach(b => b.addEventListener('click', () => applyLanguage(b.dataset.lang)));
