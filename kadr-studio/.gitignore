@@ -1,0 +1,10 @@
+node_modules/
+out/
+release/
+src/renderer/public/ort/
+test-results/
+playwright-report/
+*.log
+
+# app icon / installer resources (the repository root ignores build/)
+!build/

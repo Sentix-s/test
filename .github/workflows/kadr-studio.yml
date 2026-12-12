@@ -1,0 +1,102 @@
+name: Kadr Studio
+
+permissions:
+  contents: write   # publish the installer to the "kadr-studio-latest" pre-release
+
+on:
+  push:
+    paths:
+      - "kadr-studio/**"
+      - ".github/workflows/kadr-studio.yml"
+  pull_request:
+    paths:
+      - "kadr-studio/**"
+      - ".github/workflows/kadr-studio.yml"
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: kadr-studio
+
+jobs:
+  # Typecheck, unit tests, production build and a real start of the built app
+  # under a virtual display (Linux).
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: kadr-studio/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npx electron-vite build
+      - name: Start the app (smoke)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb
+          KADR_MULTI_INSTANCE=1 KADR_DATA_DIR="$RUNNER_TEMP/kadr" xvfb-run -a npx electron . --no-sandbox --smoke --smoke-out="$RUNNER_TEMP/smoke.json"
+          cat "$RUNNER_TEMP/smoke.json"
+
+  # Windows installer: build, silent install, start the installed app in
+  # smoke mode (UI + bundled FFmpeg), uninstall, publish.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: kadr-studio/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Build installer
+        run: npm run dist:win
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: Silent install, smoke test, uninstall
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem release\KadrStudio-Setup-*.exe)[0].FullName
+          $p = Start-Process $setup -ArgumentList "/S" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "setup failed: $($p.ExitCode)" }
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter "Kadr Studio.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { Get-ChildItem "$env:LOCALAPPDATA\Programs"; throw "app not installed" }
+          $dir = $exe.DirectoryName
+          Write-Host "Installed to $dir"
+          $env:KADR_MULTI_INSTANCE = "1"
+          $env:KADR_DATA_DIR = "$env:RUNNER_TEMP\kadr"
+          $s = Start-Process "$dir\Kadr Studio.exe" -ArgumentList "--smoke","--smoke-out=$env:RUNNER_TEMP\smoke.json" -PassThru -Wait
+          Get-Content "$env:RUNNER_TEMP\smoke.json"
+          if ($s.ExitCode -ne 0) { throw "installed app smoke test failed: $($s.ExitCode)" }
+          $u = Start-Process "$dir\Uninstall Kadr Studio.exe" -ArgumentList "/S" -PassThru -Wait
+          Start-Sleep 5
+          if (Test-Path "$dir\Kadr Studio.exe") { throw "uninstall left files" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KadrStudio-Setup
+          path: kadr-studio/release/*.exe
+      - name: Remove the previous "latest" release (one current installer only)
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete kadr-studio-latest --cleanup-tag --yes --repo ${{ github.repository }}; exit 0
+      - name: Publish to Releases (kadr-studio-latest)
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: kadr-studio-latest
+          target_commitish: ${{ github.sha }}
+          name: Kadr Studio (последняя сборка)
+          prerelease: true
+          files: kadr-studio/release/*.exe
+          body: |
+            Установщик Kadr Studio для Windows 10/11 (x64). Скачайте KadrStudio-Setup-*.exe, запустите и следуйте мастеру.
+            FFmpeg входит в состав. Локальные AI-модели (Whisper, MODNet, Swin2SR) скачиваются при первом использовании.

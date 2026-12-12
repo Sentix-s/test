@@ -1,0 +1,127 @@
+{
+  "name": "kadr-studio",
+  "productName": "Kadr Studio",
+  "version": "0.1.0",
+  "description": "Professional desktop video editor: multitrack timeline, GPU effects, color grading, keyframes, captions, AI tools, FFmpeg export.",
+  "main": "out/main/index.js",
+  "type": "module",
+  "author": "Kadr Studio",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "postinstall": "node scripts/copy-ort.mjs",
+    "dev": "node scripts/copy-ort.mjs && electron-vite dev",
+    "build": "node scripts/copy-ort.mjs && electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "e2e": "node tests/e2e/flow.mjs",
+    "dist:win": "npm run build && electron-builder --win --x64",
+    "dist:linux": "npm run build && electron-builder --linux"
+  },
+  "devDependencies": {
+    "@fontsource/anton": "^5.3.1",
+    "@fontsource/bebas-neue": "^5.3.1",
+    "@fontsource/caveat": "^5.3.1",
+    "@fontsource/comfortaa": "^5.3.1",
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/lobster": "^5.3.1",
+    "@fontsource/montserrat": "^5.3.1",
+    "@fontsource/oswald": "^5.3.1",
+    "@fontsource/pacifico": "^5.3.1",
+    "@fontsource/permanent-marker": "^5.3.1",
+    "@fontsource/playfair-display": "^5.3.1",
+    "@fontsource/press-start-2p": "^5.3.1",
+    "@fontsource/pt-serif": "^5.3.1",
+    "@fontsource/righteous": "^5.3.1",
+    "@fontsource/roboto": "^5.3.1",
+    "@fontsource/rubik": "^5.3.1",
+    "@fontsource/russo-one": "^5.3.1",
+    "@fontsource/unbounded": "^5.3.1",
+    "@huggingface/transformers": "^4.3.2",
+    "@playwright/test": "^1.66.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "immer": "^11.2.14",
+    "lucide-react": "^1.91.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2",
+    "zustand": "^5.1.0"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.3.0",
+    "ffprobe-static": "^3.1.0",
+    "sql.js": "^1.17.0"
+  },
+  "build": {
+    "appId": "studio.kadr.editor",
+    "productName": "Kadr Studio",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "out/**/*",
+      "build/icon.png",
+      "package.json",
+      "!out/renderer/assets/ort-wasm-*.wasm",
+      "!node_modules/sql.js/dist/**",
+      "node_modules/sql.js/dist/sql-wasm.js",
+      "node_modules/sql.js/dist/sql-wasm.wasm",
+      "!node_modules/ffprobe-static/bin/**",
+      "node_modules/ffprobe-static/bin/${platform}/${arch}/**"
+    ],
+    "asarUnpack": [
+      "node_modules/ffmpeg-static/**",
+      "node_modules/ffprobe-static/**",
+      "node_modules/sql.js/dist/*.wasm"
+    ],
+    "fileAssociations": [
+      {
+        "ext": "kadr",
+        "name": "Kadr Studio Project",
+        "description": "Kadr Studio project",
+        "role": "Editor"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "KadrStudio-Setup-${version}.${ext}",
+      "signAndEditExecutable": true
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Kadr Studio",
+      "deleteAppDataOnUninstall": false
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "AudioVideo",
+      "icon": "build/icon.png"
+    }
+  }
+}
