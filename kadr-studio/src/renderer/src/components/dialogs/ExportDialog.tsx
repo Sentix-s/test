@@ -237,7 +237,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
           {aspectWarn && <div className="text-[11px] text-warn mt-1.5">{aspectWarn}</div>}
         </div>
         <div className="grid grid-cols-3 gap-3">
-          <Field label="Resolution">
+          <Field stacked label="Resolution">
             <Select
               value={short}
               onChange={setShort}
@@ -245,16 +245,16 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
               testId="export-res"
             />
           </Field>
-          <Field label="Frame rate">
+          <Field stacked label="Frame rate">
             <Select value={s.fps} onChange={(v) => set({ fps: v })} options={[...new Set([project.settings.fps, 24, 25, 30, 50, 60])].map((v) => ({ value: v, label: `${v} fps` }))} />
           </Field>
-          <Field label="Format">
+          <Field stacked label="Format">
             <Select value={s.container} onChange={setContainer} options={(['mp4', 'mov', 'mkv', 'webm'] as Container[]).map((c) => ({ value: c, label: c.toUpperCase() }))} testId="export-container" />
           </Field>
-          <Field label="Codec">
+          <Field stacked label="Codec">
             <Select value={s.codec} onChange={(v) => set({ codec: v })} options={CONTAINER_CODECS[s.container].map((c) => ({ value: c, label: CODEC_LABEL[c] }))} testId="export-codec" />
           </Field>
-          <Field label="Rate control">
+          <Field stacked label="Rate control">
             <Select
               value={s.rateControl}
               onChange={(v) => set({ rateControl: v })}
@@ -265,18 +265,18 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
             />
           </Field>
           {s.rateControl === 'bitrate' ? (
-            <Field label="Video bitrate">
+            <Field stacked label="Video bitrate">
               <NumberField value={s.bitrateKbps} onChange={(v) => set({ bitrateKbps: Math.round(v) })} min={500} max={200000} step={500} unit="kbps" width={110} />
             </Field>
           ) : (
-            <Field label="Quality">
+            <Field stacked label="Quality">
               <Select value={QUALITY_PRESETS.find((q) => q.quality === s.quality)?.id ?? 'custom'} onChange={(v) => v !== 'custom' && set({ quality: QUALITY_PRESETS.find((q) => q.id === v)!.quality })} options={[...QUALITY_PRESETS.map((q) => ({ value: q.id, label: q.label })), { value: 'custom', label: 'Custom' }]} />
             </Field>
           )}
         </div>
         {s.rateControl === 'quality' && <SliderRow label="Quality" value={s.quality} min={10} max={100} onChange={(v) => set({ quality: v })} def={82} />}
         <div className="grid grid-cols-3 gap-3">
-          <Field label="Audio">
+          <Field stacked label="Audio">
             <Select
               value={s.audioCodec}
               onChange={(v) => set({ audioCodec: v })}
@@ -288,10 +288,10 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
               ]}
             />
           </Field>
-          <Field label="Audio bitrate">
+          <Field stacked label="Audio bitrate">
             <Select value={s.audioBitrateKbps} onChange={(v) => set({ audioBitrateKbps: v })} options={[128, 192, 256, 320].map((v) => ({ value: v, label: `${v} kbps` }))} />
           </Field>
-          <Field label="Sample rate">
+          <Field stacked label="Sample rate">
             <Select value={s.sampleRate} onChange={(v) => set({ sampleRate: v })} options={[44100, 48000].map((v) => ({ value: v, label: `${v} Hz` }))} />
           </Field>
         </div>

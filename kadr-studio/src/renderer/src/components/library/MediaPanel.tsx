@@ -88,7 +88,9 @@ export function MediaPanel({ audioOnly = false }: { audioOnly?: boolean }) {
       <div className="flex-1 min-h-0 overflow-y-auto px-2 pb-2">
         {list.length === 0 ? (
           <Empty>
-            {media.length === 0 ? (
+            {audioOnly && !query ? (
+              'No audio files in the project yet. Import music or voice-over here.'
+            ) : media.length === 0 ? (
               <>
                 Drop video, audio or image files here
                 <br />

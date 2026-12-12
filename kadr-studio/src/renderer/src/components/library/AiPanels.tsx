@@ -72,7 +72,7 @@ export function CaptionsPanel() {
   return (
     <div className="flex flex-col h-full min-h-0">
       <div className="p-2 space-y-2 border-b border-line shrink-0">
-        <div className="grid grid-cols-2 gap-2">
+        <div className="flex flex-col">
           <Field label="Language">
             <Select value={lang} onChange={setLang} options={LANGUAGES} testId="cap-lang" />
           </Field>

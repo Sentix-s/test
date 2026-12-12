@@ -98,6 +98,8 @@ export class Program {
  * draw is a feedback loop (dropped by the driver). Render targets therefore
  * detach their texture from every unit before they are bound for drawing.
  */
+/** Unit used only for uploads/creation, never sampled by a pass. */
+export const SCRATCH_UNIT = 15
 const unitState = new WeakMap<GL, (WebGLTexture | null)[]>()
 function units(gl: GL) {
   let u = unitState.get(gl)
@@ -128,7 +130,7 @@ function compile(gl: GL, type: number, src: string, name: string) {
 
 export function createTexture(gl: GL, w = 1, h = 1, filter: number = gl.LINEAR, internal: number = gl.RGBA8): WebGLTexture {
   const t = gl.createTexture()!
-  bindUnit(gl, 0, t)
+  bindUnit(gl, SCRATCH_UNIT, t)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)

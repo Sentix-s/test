@@ -14,7 +14,7 @@ import { TRANSITION_MAP } from '@shared/transitions/registry'
 import { clipEnd, renderOrder } from '@shared/timeline/query'
 import type { AdjustmentClip, BlendMode, Clip, EffectInstance, MediaClip, MediaItem, Project, StickerClip, TextClip, Transition, VisualClip } from '@shared/types'
 import { buildLut, effectiveColor, hexToRgb } from './color'
-import { bindUnit, createTexture, mat3, Program, RenderTarget, TargetPool, VERT, VERT_QUAD, type GL } from './gl/glutil'
+import { bindUnit, createTexture, SCRATCH_UNIT, mat3, Program, RenderTarget, TargetPool, VERT, VERT_QUAD, type GL } from './gl/glutil'
 import { ADD_FS, BLUR_FS, EFFECT_SHADERS, MIX_FS, SHADOW_FS, THRESHOLD_FS } from './shaders/effects'
 import { BLEND_FS, COPY_FS, PLACE_FS, PROCESS_FS, YUV_PACK_FS } from './shaders/process'
 import { TRANSITION_FS } from './shaders/transitions'
@@ -156,7 +156,7 @@ export class Compositor {
   private lutTexture(data: Uint8Array) {
     const gl = this.gl
     const t = createTexture(gl, 256, 1)
-    bindUnit(gl, 0, t)
+    bindUnit(gl, SCRATCH_UNIT, t)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, data)
     return t
   }
@@ -174,7 +174,7 @@ export class Compositor {
 
   private uploadR8(tex: WebGLTexture, w: number, h: number, data: Uint8Array) {
     const gl = this.gl
-    bindUnit(gl, 0, tex)
+    bindUnit(gl, SCRATCH_UNIT, tex)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, data)
   }
 
@@ -192,7 +192,7 @@ export class Compositor {
     s.w = f.width
     s.h = f.height
     if (f.kind === 'element') {
-      bindUnit(gl, 0, s.tex)
+      bindUnit(gl, SCRATCH_UNIT, s.tex)
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, premultiplied)
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, f.source)
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)

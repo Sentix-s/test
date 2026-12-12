@@ -375,7 +375,14 @@ export function ColorInput({ value, onChange, onBegin, onEnd }: { value: string;
   )
 }
 
-export function Field({ label, children }: { label: string; children: ReactNode }) {
+export function Field({ label, children, stacked = false }: { label: string; children: ReactNode; stacked?: boolean }) {
+  if (stacked)
+    return (
+      <div className="flex flex-col gap-1 py-1 min-w-0">
+        <div className="text-[11px] text-dim truncate">{label}</div>
+        <div className="flex items-center gap-2 min-w-0 [&>select]:w-full">{children}</div>
+      </div>
+    )
   return (
     <div className="flex items-center gap-2 py-1">
       <div className="w-[84px] shrink-0 text-[11px] text-dim">{label}</div>

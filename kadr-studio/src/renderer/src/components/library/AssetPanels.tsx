@@ -5,7 +5,7 @@ import { defaultParams } from '@shared/params'
 import { templateStyle, TEXT_TEMPLATES, type TextTemplate } from '@shared/text/presets'
 import { TRANSITION_CATEGORIES, TRANSITIONS, type TransitionDef } from '@shared/transitions/registry'
 import { Layers, Loader2, Pause, Play, Plus, Trash2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { STICKERS, stickerDataUrl } from '../../engine/sources/stickers'
 import * as A from '../../lib/actions'
 import { renderSound, SOUNDS, type SoundDef } from '../../lib/sfx'
@@ -122,10 +122,33 @@ export function AudioPanel() {
 
 function TextPreview({ t }: { t: TextTemplate }) {
   const s = templateStyle(t)
-  const size = Math.max(13, Math.min(22, s.fontSize / 4))
+  const base = Math.max(13, Math.min(22, s.fontSize / 4))
+  // shrink wide titles (measured after the font loads) so the whole sample fits its card
+  const ref = useRef<HTMLDivElement>(null)
+  const [fit, setFit] = useState(1)
+  const fitRef = useRef(1)
+  useLayoutEffect(() => {
+    let alive = true
+    const measure = () => {
+      const el = ref.current
+      const box = el?.parentElement
+      if (!el || !box || !alive) return
+      const avail = box.clientWidth - 10
+      const w = el.scrollWidth / fitRef.current // natural width at fit = 1
+      fitRef.current = w > avail ? Math.max(0.35, avail / w) : 1
+      setFit(fitRef.current)
+    }
+    measure()
+    void document.fonts.ready.then(measure)
+    return () => {
+      alive = false
+    }
+  }, [t.id])
+  const size = base * fit
   return (
     <div
-      className="truncate px-1"
+      ref={ref}
+      className="whitespace-nowrap px-1"
       style={{
         fontFamily: `"${s.fontFamily}"`,
         fontWeight: s.fontWeight,
@@ -133,7 +156,7 @@ function TextPreview({ t }: { t: TextTemplate }) {
         fontSize: size,
         color: s.color,
         textTransform: s.uppercase ? 'uppercase' : undefined,
-        letterSpacing: s.letterSpacing / 4,
+        letterSpacing: (s.letterSpacing / 4) * fit,
         WebkitTextStroke: s.stroke.enabled ? `${Math.min(2, s.stroke.width / 5)}px ${s.stroke.color}` : undefined,
         paintOrder: 'stroke fill',
         textShadow: s.shadow.enabled ? `0 ${s.shadow.offsetY / 4}px ${s.shadow.blur / 4}px ${s.shadow.color}` : undefined,
