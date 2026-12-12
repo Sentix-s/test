@@ -11,5 +11,6 @@
   </Folder>
   <Folder Name="/WindowsHost/">
     <Project Path="WindowsHost/RemoteDesk.Host.Core/RemoteDesk.Host.Core.csproj" />
+    <Project Path="WindowsHost/RemoteDesk.Host.Windows/RemoteDesk.Host.Windows.csproj" />
   </Folder>
 </Solution>

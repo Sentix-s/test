@@ -1,0 +1,77 @@
+<UserControl x:Class="RemoteDesk.Host.Windows.UI.Pages.DevicesPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <Grid Margin="0,0,0,4">
+            <TextBlock Text="Devices" Style="{StaticResource H1}" />
+            <Button Style="{StaticResource DangerGhostButton}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                    Content="Remove all" Command="{Binding RevokeAllCommand}" />
+        </Grid>
+        <TextBlock Text="Phones you accepted on this computer. Removing one disconnects it immediately; it must be accepted again to reconnect."
+                   Style="{StaticResource Caption}" FontSize="13" Margin="0,0,0,22" />
+
+        <Border Style="{StaticResource Card}" Padding="22" Visibility="{Binding NoDevices, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="No trusted devices yet. The first time a phone connects you'll be asked to accept it." Style="{StaticResource Caption}" FontSize="13" />
+        </Border>
+
+        <ItemsControl ItemsSource="{Binding TrustedDevices}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border Style="{StaticResource Card}" Padding="18" Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Width="40" Height="40" CornerRadius="12" Background="{StaticResource Surface2}">
+                                <TextBlock Text="&#xE8EA;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18"
+                                           Foreground="{StaticResource Text}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Name}" Style="{StaticResource Body}" FontWeight="SemiBold" />
+                                <TextBlock Style="{StaticResource Caption}" Margin="0,3,0,0">
+                                    <Run Text="{Binding Platform, Mode=OneWay}" /><Run Text="  ·  device " /><Run Text="{Binding DeviceId, Mode=OneWay}" />
+                                    <Run Text="  ·  paired " /><Run Text="{Binding Paired, Mode=OneWay}" /><Run Text="  ·  last seen " /><Run Text="{Binding LastSeen, Mode=OneWay}" />
+                                </TextBlock>
+                            </StackPanel>
+                            <Button Grid.Column="2" Style="{StaticResource DangerGhostButton}" Content="Remove access" VerticalAlignment="Center"
+                                    Command="{Binding DataContext.RevokeCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    CommandParameter="{Binding}" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock Text="Recent connections" Style="{StaticResource H2}" Margin="0,24,0,12" />
+        <Border Style="{StaticResource Card}" Padding="0">
+            <StackPanel>
+                <TextBlock Text="No connections since RemoteDesk started." Style="{StaticResource Caption}" Margin="20"
+                           Visibility="{Binding NoHistory, Converter={StaticResource BoolToVis}}" />
+                <ItemsControl ItemsSource="{Binding History}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="20,12">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="2*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="2*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding ClientName}" Style="{StaticResource Body}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Via}" Style="{StaticResource Caption}" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Duration}" Style="{StaticResource Caption}" FontFamily="{StaticResource MonoFont}" />
+                                    <TextBlock Grid.Column="3" Style="{StaticResource Caption}">
+                                        <Run Text="{Binding When, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Reason, Mode=OneWay}" />
+                                    </TextBlock>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>
