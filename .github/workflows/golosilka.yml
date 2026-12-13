@@ -1,0 +1,90 @@
+name: Golosilka
+
+permissions:
+  contents: write   # publish the installer to the "golosilka-latest" pre-release
+
+on:
+  push:
+    paths:
+      - "voice-changer/**"
+      - ".github/workflows/golosilka.yml"
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: voice-changer
+
+jobs:
+  # Build the Windows app, install VB-Cable with the app's own script, install the app,
+  # and check that the voice really reaches the cable (what Discord hears).
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: voice-changer/package-lock.json
+      - run: npm ci
+      - name: Build installer and portable exe
+        run: npm run dist:win
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: Windows audio service
+        shell: pwsh
+        run: |
+          Set-Service Audiosrv -StartupType Automatic
+          Start-Service Audiosrv
+          Get-Service Audiosrv
+      - name: Install VB-Cable with install-cable.ps1 (official download, signature check)
+        shell: pwsh
+        run: |
+          $log = "$env:RUNNER_TEMP\cable.log"
+          powershell -NoProfile -ExecutionPolicy Bypass -File install-cable.ps1 -Log $log -TrustPublisher
+          $code = $LASTEXITCODE
+          Get-Content $log
+          Get-CimInstance Win32_SoundDevice | Format-Table Name, Status
+          if ($code -ne 0) { throw "install-cable.ps1 failed: $code" }
+      - name: Silent install, self-check (UI, voice on, sound through the cable), uninstall
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem release\Golosilka-Setup-*.exe)[0].FullName
+          $p = Start-Process $setup -ArgumentList "/S" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "setup failed: $($p.ExitCode)" }
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter "Golosilka.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { Get-ChildItem "$env:LOCALAPPDATA\Programs"; throw "app not installed" }
+          $dir = $exe.DirectoryName
+          Write-Host "Installed to $dir"
+          if (-not (Test-Path "$dir\resources\install-cable.ps1")) { throw "install-cable.ps1 missing from the app" }
+          $s = Start-Process $exe.FullName -ArgumentList "--smoke","--smoke-cable","--smoke-out=$env:RUNNER_TEMP\smoke.json" -PassThru
+          if (-not $s.WaitForExit(180000)) { $s.Kill(); throw "self-check hung" }
+          Get-Content "$env:RUNNER_TEMP\smoke.json"
+          if ($s.ExitCode -ne 0) { throw "installed app self-check failed: $($s.ExitCode)" }
+          $u = Start-Process "$dir\Uninstall Golosilka.exe" -ArgumentList "/S" -PassThru -Wait
+          Start-Sleep 5
+          if (Test-Path "$dir\Golosilka.exe") { throw "uninstall left files" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Golosilka
+          path: voice-changer/release/*.exe
+      - name: Remove the previous "latest" release (one current build only)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete golosilka-latest --cleanup-tag --yes --repo ${{ github.repository }}; exit 0
+      - name: Publish to Releases (golosilka-latest)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: golosilka-latest
+          target_commitish: ${{ github.sha }}
+          name: Голосилка (последняя сборка)
+          prerelease: true
+          files: voice-changer/release/*.exe
+          body: |
+            Голосилка — войс-ченджер в реальном времени для Windows 10/11 (x64).
+            * Golosilka-Setup-*.exe — установщик (ярлык на рабочем столе и в «Пуске»).
+            * Golosilka-Portable-*.exe — без установки, просто запустить.
+            Кнопка «Установить виртуальный кабель» в программе сама скачивает бесплатный VB-Audio Virtual Cable с vb-audio.com.
+            Потом в Discord/Telegram выберите микрофон «CABLE Output».

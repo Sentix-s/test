@@ -1,0 +1,58 @@
+{
+  "name": "golosilka",
+  "productName": "Golosilka",
+  "version": "1.0.0",
+  "description": "Голосилка — войс-ченджер в реальном времени для звонков",
+  "main": "main.cjs",
+  "author": "Golosilka",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "smoke": "electron . --smoke",
+    "dist:win": "electron-builder --win --x64"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "app.golosilka.voicechanger",
+    "productName": "Golosilka",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "index.html",
+      "fonts/**",
+      "build/icon.png",
+      "package.json"
+    ],
+    "extraResources": [
+      { "from": "install-cable.ps1", "to": "install-cable.ps1" }
+    ],
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Голосилка",
+      "runAfterFinish": true,
+      "artifactName": "Golosilka-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Golosilka-Portable-${version}.${ext}"
+    }
+  }
+}
