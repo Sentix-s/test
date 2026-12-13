@@ -488,8 +488,14 @@ $('#inDev').onchange=async e=>{remember('inDev',e.target.value);if(mic){try{awai
 $('#monitor').onchange=updateMonitor;
 if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',listDevices);
 
+let micHelpShown=false;
 function micError(e){
   console.warn(e);
+  if(desk&&e&&e.name==='NotAllowedError'){
+    status('Windows не даёт программам микрофон. Открываю настройки: включите «Доступ к микрофону» и «Разрешить классическим приложениям доступ к микрофону», затем нажмите «Включить» ещё раз.');
+    if(!micHelpShown&&window.golosilka.openMicSettings){micHelpShown=true;window.golosilka.openMicSettings()}
+    return;
+  }
   status(desk
     ?'Микрофон недоступен. Проверьте, что он подключён, и в Windows: Параметры → Конфиденциальность → Микрофон → «Разрешить классическим приложениям доступ к микрофону».'
     :inFrame

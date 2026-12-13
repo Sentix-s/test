@@ -5,4 +5,5 @@ contextBridge.exposeInMainWorld('golosilka', {
   desktop: true,
   installCable: () => ipcRenderer.invoke('cable:install'),
   openExternal: (url) => ipcRenderer.invoke('open-external', url),
+  openMicSettings: () => ipcRenderer.invoke('open-mic-settings'),
 });

@@ -32,12 +32,19 @@ jobs:
         run: npm run dist:win
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
-      - name: Windows audio service
+      - name: Windows audio service and microphone access
         shell: pwsh
         run: |
           Set-Service Audiosrv -StartupType Automatic
           Start-Service Audiosrv
           Get-Service Audiosrv
+          # Windows privacy: let desktop apps use the microphone (off on the runner image; users turn it on in Settings)
+          foreach ($root in 'HKLM:', 'HKCU:') {
+            $k = "$root\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone"
+            New-Item -Path "$k\NonPackaged" -Force | Out-Null
+            Set-ItemProperty -Path $k -Name Value -Value Allow
+            Set-ItemProperty -Path "$k\NonPackaged" -Name Value -Value Allow
+          }
       - name: Install VB-Cable with install-cable.ps1 (official download, signature check)
         shell: pwsh
         run: |

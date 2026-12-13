@@ -79,6 +79,7 @@ function installCable() {
   });
 }
 ipcMain.handle('cable:install', () => installCable());
+ipcMain.handle('open-mic-settings', () => { if (process.platform === 'win32') shell.openExternal('ms-settings:privacy-microphone'); });
 ipcMain.handle('open-external', (_e, url) => { if (typeof url === 'string' && /^https:\/\//.test(url)) shell.openExternal(url); });
 
 // ---------- self-check for CI: UI loads, voice turns on, sound reaches the cable ----------
