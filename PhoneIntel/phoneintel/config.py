@@ -7,14 +7,22 @@ from pathlib import Path
 
 
 def _load_dotenv(path: Path) -> None:
+    """Read KEY=VALUE lines. A later line wins over an earlier one; empty values are ignored;
+    variables already set in the real environment are kept."""
     if not path.is_file():
         return
-    for line in path.read_text(encoding="utf-8").splitlines():
+    values: dict[str, str] = {}
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
         line = line.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
         key, _, value = line.partition("=")
-        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+        value = value.strip().strip('"').strip("'")
+        if value:
+            values[key.strip()] = value
+    for key, value in values.items():
+        if not os.environ.get(key):
+            os.environ[key] = value
 
 
 def _int(name: str, default: int) -> int:

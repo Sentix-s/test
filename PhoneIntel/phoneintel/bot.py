@@ -176,4 +176,11 @@ class PhoneIntelBot:
 
 
 def run(settings: Settings) -> None:
-    PhoneIntelBot(settings).build().run_polling(allowed_updates=Update.ALL_TYPES)
+    from telegram.error import InvalidToken, NetworkError
+
+    try:
+        PhoneIntelBot(settings).build().run_polling(allowed_updates=Update.ALL_TYPES)
+    except InvalidToken:
+        raise SystemExit("Telegram не принял токен. Скопируйте его заново из @BotFather в TELEGRAM_BOT_TOKEN (.env).")
+    except NetworkError as e:
+        raise SystemExit(f"Нет связи с Telegram ({e}). Проверьте интернет, VPN/прокси и что api.telegram.org доступен.")
