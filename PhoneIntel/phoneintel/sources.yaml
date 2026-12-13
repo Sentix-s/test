@@ -1,0 +1,178 @@
+# Source catalog: how a found page is classified. A domain matches itself and its subdomains;
+# an entry ending with "." (e.g. "olx.") matches that name in any zone (olx.ua, olx.pl ...).
+# Copy this file, edit it and point PHONEINTEL_SOURCES at the copy to customise.
+
+scam_report:          # public "who called me" / caller-reputation pages with user reports
+  - neberitrubku.ru
+  - zvonili.com
+  - ktozvonil.net
+  - callfilter.app
+  - tellows.
+  - 800notes.com
+  - shouldianswer.com
+  - whocallsme.com
+  - unknownphone.com
+  - spravportal.ru
+
+classified:           # classified ads
+  - avito.ru
+  - youla.ru
+  - olx.
+  - farpost.ru
+  - irr.ru
+  - drom.ru
+  - auto.ru
+  - cian.ru
+  - domclick.ru
+  - kufar.by
+  - krisha.kz
+  - craigslist.org
+  - gumtree.com
+  - kleinanzeigen.de
+  - leboncoin.fr
+  - subito.it
+  - list.am
+
+business:             # business directories, company registers, maps
+  - 2gis.
+  - yell.ru
+  - zoon.ru
+  - orgpage.ru
+  - spravker.ru
+  - flamp.ru
+  - rusprofile.ru
+  - list-org.com
+  - checko.ru
+  - yelp.
+  - yellowpages.
+  - bbb.org
+  - tripadvisor.
+  - foursquare.com
+
+business_paths:       # business listings that live on general-purpose domains (host + path prefix)
+  - yandex.ru/maps
+  - yandex.ru/profile
+  - google.com/maps
+
+profile:              # public professional / social profiles
+  - linkedin.com
+  - hh.ru
+  - superjob.ru
+  - github.com
+  - habr.com
+  - profi.ru
+  - youdo.com
+  - fl.ru
+  - vk.com
+  - ok.ru
+  - facebook.com
+  - instagram.com
+  - t.me
+  - x.com
+  - twitter.com
+
+forum:                # forums and review communities
+  - 4pda.to
+  - forum.ixbt.com
+  - pikabu.ru
+  - reddit.com
+  - otzovik.com
+  - irecommend.ru
+  - banki.ru
+  - sravni.ru
+
+forum_markers:        # URL fragments that mean "forum thread" on any site
+  - /forum
+  - forum.
+  - /threads/
+  - /topic
+  - viewtopic.php
+  - showthread.php
+  - /discussion
+
+# Never used: services built from leaked or harvested address books, people-search dossiers
+# (home addresses, relatives), and anything that sells or shares personal data dumps.
+# Results from these domains are dropped and counted in the report's limitations.
+blocked:
+  - getcontact.com
+  - numbuster.com
+  - numbuster.ru
+  - truecaller.com
+  - sync.me
+  - eyecon-app.com
+  - callapp.com
+  - spokeo.com
+  - whitepages.com
+  - truepeoplesearch.com
+  - fastpeoplesearch.com
+  - beenverified.com
+  - intelius.com
+  - radaris.
+  - peoplefinders.com
+  - thatsthem.com
+  - nuwber.com
+  - mylife.com
+  - zabasearch.com
+  - 411.com
+  - instantcheckmate.com
+  - truthfinder.com
+  - spytox.com
+
+blocked_keywords:     # title/snippet markers of leaked databases and "probiv" services
+  - пробив
+  - слив баз
+  - слитая база
+  - утечк
+  - база данных номеров
+  - базы номеров
+  - глаз бога
+  - leaked database
+  - data breach
+  - combolist
+  - dox
+
+scam_keywords:        # words in reports that indicate fraud or spam
+  high:
+    - мошенни
+    - мошенник
+    - развод
+    - лохотрон
+    - обман
+    - фишинг
+    - служба безопасности банка
+    - вымогат
+    - scam
+    - fraud
+    - phishing
+  medium:
+    - спам
+    - коллектор
+    - навязыва
+    - угрожа
+    - spam
+    - robocall
+    - harass
+  low:
+    - реклама
+    - рекламн
+    - опрос
+    - телемаркет
+    - telemarketing
+    - survey
+
+organization_markers: # words that say the page belongs to an organization
+  - ООО
+  - ОАО
+  - ПАО
+  - ЗАО
+  - АО
+  - ИП
+  - LLC
+  - Inc
+  - Ltd
+  - GmbH
+  - компания
+  - официальный сайт
+  - контакты
+  - company
+  - contact us

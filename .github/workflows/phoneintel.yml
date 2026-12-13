@@ -1,0 +1,29 @@
+name: PhoneIntel
+
+on:
+  push:
+    paths: ["PhoneIntel/**", ".github/workflows/phoneintel.yml"]
+  pull_request:
+    paths: ["PhoneIntel/**", ".github/workflows/phoneintel.yml"]
+  workflow_dispatch:
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.11", "3.12", "3.13"]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: PhoneIntel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -e ".[dev]"
+      - run: python -m pytest -q
+      - name: CLI smoke test (no API keys)
+        run: python -m phoneintel --env none check "+7 921 987-65-43"
