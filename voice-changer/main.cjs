@@ -85,10 +85,13 @@ ipcMain.handle('open-external', (_e, url) => { if (typeof url === 'string' && /^
 const SMOKE_JS = `(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const $ = (s) => document.querySelector(s);
-  const out = { title: document.title, desktop: !!(window.golosilka && window.golosilka.desktop), voices: document.querySelectorAll('.v').length };
+  const out = { title: document.title, desktop: !!(window.golosilka && window.golosilka.desktop), voices: document.querySelectorAll('.v').length, stage: 'start' };
+  try {
+  out.stage = 'power';
   $('#power').click(); await sleep(2500);
   out.powerOn = $('#power').getAttribute('aria-pressed'); out.statusOn = $('#status').textContent;
   $('#power').click(); await sleep(300);
+  out.stage = 'devices';
   const devs = await navigator.mediaDevices.enumerateDevices();
   out.outputs = devs.filter((d) => d.kind === 'audiooutput').map((d) => d.label);
   out.inputs = devs.filter((d) => d.kind === 'audioinput').map((d) => d.label);
@@ -99,6 +102,7 @@ const SMOKE_JS = `(async () => {
     if ($('#outDev').value !== opt.value) { $('#outDev').value = opt.value; $('#outDev').dispatchEvent(new Event('change')); await sleep(1500); }
     out.selectedOutput = $('#outDev').selectedOptions[0].textContent;
     const cap = devs.find((d) => d.kind === 'audioinput' && /CABLE Output/i.test(d.label) && d.deviceId !== 'default' && d.deviceId !== 'communications');
+    out.stage = 'capture';
     if (cap) {
       const st = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: cap.deviceId }, echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
       const ac = new AudioContext(); await ac.resume();
@@ -107,10 +111,13 @@ const SMOKE_JS = `(async () => {
       for (let i = 0; i < 10; i++) { await sleep(50); an.getFloatTimeDomainData(buf); for (const v of buf) quiet = Math.max(quiet, Math.abs(v)); }
       $('#fx button').click();
       for (let i = 0; i < 40; i++) { await sleep(50); an.getFloatTimeDomainData(buf); for (const v of buf) loud = Math.max(loud, Math.abs(v)); }
+      out.stage = 'measured';
       out.cableQuietPeak = quiet; out.cableLoudPeak = loud;
       st.getTracks().forEach((t) => t.stop()); ac.close();
     }
   }
+  out.stage = 'done';
+  } catch (e) { out.error = (e && (e.name + ': ' + e.message)) || String(e); }
   out.statusEnd = $('#status').textContent;
   return out;
 })()`;
@@ -122,7 +129,8 @@ async function runSmoke() {
       win.webContents.executeJavaScript(SMOKE_JS, true),
       new Promise((_r, rej) => setTimeout(() => rej(new Error('smoke timeout')), 60000)),
     ]);
-  } catch (e) { errors.push(`smoke: ${e.message}`); }
+  } catch (e) { errors.push(`smoke: ${e && e.message ? e.message : String(e)}`); }
+  if (result && result.error) errors.push(`smoke ${result.stage}: ${result.error}`);
   const checks = {
     title: /Голосилка/.test(result.title || ''),
     desktop: result.desktop === true,
