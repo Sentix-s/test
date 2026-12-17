@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ggsel Монтажёр</title>
+<script src="coi-serviceworker.min.js"></script>
+<style>
+  :root { --bg:#0f1113; --panel:#171a1d; --line:#2a2f34; --text:#eef1f3; --muted:#8b949c;
+    --accent:#36d97a; --accent-ink:#062b15; --warn:#ffb547; --err:#ff6b6b; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin:0; background:var(--bg); color:var(--text);
+    font:15px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 28px 20px 60px; }
+  header { display:flex; align-items:baseline; gap:14px; margin-bottom:22px; flex-wrap:wrap; }
+  h1 { font-size:24px; margin:0; letter-spacing:-0.3px; } h1 b { color:var(--accent); }
+  header p { margin:0; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:1.4fr 1fr; gap:16px; }
+  @media (max-width:760px) { .grid { grid-template-columns:1fr; } .wrap { padding:18px 14px 50px; } }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px; }
+  #drop { border:2px dashed #3a4148; border-radius:14px; min-height:200px; display:flex;
+    flex-direction:column; align-items:center; justify-content:center; text-align:center;
+    cursor:pointer; transition:.15s; padding:20px; }
+  #drop.over { border-color:var(--accent); background:#14241b; }
+  #drop .big { font-size:19px; font-weight:600; margin-bottom:6px; }
+  .hint, #drop .small { color:var(--muted); font-size:13px; }
+  .note { color:var(--muted); font-size:13px; margin:12px 2px 0; }
+  label.row { display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:9px 0; border-bottom:1px solid var(--line); }
+  label.row:last-child { border-bottom:0; }
+  label.row.topskin-only { display:none; }
+  body.topskin label.row.topskin-only { display:flex; }
+  select { background:#0f1113; color:var(--text); border:1px solid var(--line); border-radius:8px;
+    padding:6px 8px; font:inherit; }
+  input[type=range], input[type=checkbox] { accent-color:var(--accent); }
+  input[type=checkbox] { width:18px; height:18px; }
+  .val { min-width:46px; text-align:right; font-variant-numeric:tabular-nums; }
+  button, .btn { background:#22272c; color:var(--text); border:1px solid var(--line); border-radius:9px;
+    padding:8px 13px; font:inherit; cursor:pointer; text-decoration:none; display:inline-flex;
+    align-items:center; gap:6px; }
+  button:hover, .btn:hover { border-color:#47505a; }
+  .primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:600; }
+  h2 { font-size:16px; margin:26px 0 12px; }
+  .job { margin-bottom:12px; }
+  .job-top { display:flex; justify-content:space-between; gap:10px; align-items:center; }
+  .job-name { font-weight:600; word-break:break-all; }
+  .status { font-size:13px; color:var(--muted); white-space:nowrap; }
+  .bar { height:6px; background:#22272c; border-radius:4px; margin:10px 0 4px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--accent); width:0; transition:width .4s; }
+  .facts { margin:10px 0 0; padding-left:18px; } .facts li { margin:2px 0; }
+  .warn { color:var(--warn); } .err { color:var(--err); white-space:pre-wrap; font-size:13px; }
+  .preview { width:100%; border-radius:8px; margin-top:10px; display:block; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  video { width:100%; max-height:70vh; margin-top:10px; border-radius:8px; background:#000; }
+  .empty { color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><b>ggsel</b> Монтажёр</h1>
+    <p>Закинь видео — реклама встанет по регламенту сама.</p>
+  </header>
+
+  <div class="grid">
+    <div>
+      <div class="card">
+        <div id="drop">
+          <div class="big">Перетащи сюда видео</div>
+          <div class="small">или нажми, чтобы выбрать. Можно сразу несколько.</div>
+        </div>
+        <input id="files" type="file" accept="video/*" multiple hidden>
+      </div>
+      <p class="note">Видео никуда не загружается — всё делается прямо в этом браузере.
+        Лучше с компьютера в Chrome или Edge: на телефоне длинные ролики могут не потянуть.
+        Пока идёт обработка, не закрывай вкладку.</p>
+    </div>
+
+    <div class="card">
+      <label class="row"><span>Правила вставки</span>
+        <select id="rules">
+          <option value="ggsel">ggsel (середина, до 0:40)</option>
+          <option value="topskin">topskin (середина / 0:30, 1:30…)</option>
+        </select></label>
+      <label class="row"><span>Размер рекламы<br><span class="hint">ggsel: не меньше 80%</span></span>
+        <span style="display:flex;gap:8px;align-items:center">
+          <input id="scale" type="range" min="80" max="100" step="1" value="85">
+          <span class="val" id="scalev">85%</span></span></label>
+      <label class="row topskin-only"><span>Скорость рекламы<br><span class="hint">topskin разрешает до 1.4x</span></span>
+        <span style="display:flex;gap:8px;align-items:center">
+          <input id="speed" type="range" min="1" max="1.4" step="0.1" value="1.4">
+          <span class="val" id="speedv">1.4x</span></span></label>
+      <label class="row"><span>Вырезать чужую рекламу<br><span class="hint">баннеры «на паузе», например topskin</span></span>
+        <input id="remove_ads" type="checkbox" checked></label>
+      <label class="row"><span>Поднять громкость тихого видео<br><span class="hint">если ролик сильно тише рекламы</span></span>
+        <input id="fix_volume" type="checkbox"></label>
+      <label class="row"><span>Баннер<br><span class="hint" id="adname">встроенный ggsel winter midroll</span></span>
+        <span style="display:flex;gap:6px">
+          <button type="button" id="adpick">Другой…</button>
+          <button type="button" id="adreset" hidden>Сброс</button></span></label>
+      <input id="adfile" type="file" accept="video/*" hidden>
+    </div>
+  </div>
+
+  <h2>Очередь</h2>
+  <div id="jobs"><p class="empty">Пока пусто.</p></div>
+</div>
+
+<script src="ffmpeg/ffmpeg.js"></script>
+<script src="app.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+let customAd = null, busy = false, seq = 0;
+const jobs = [];
+
+function settings() {
+  return { rules: $('#rules').value, scale: +$('#scale').value, speed: +$('#speed').value,
+           remove_ads: $('#remove_ads').checked, fix_volume: $('#fix_volume').checked };
+}
+function sync() {
+  $('#scalev').textContent = $('#scale').value + '%';
+  $('#speedv').textContent = (+$('#speed').value).toFixed(1) + 'x';
+  document.body.classList.toggle('topskin', $('#rules').value === 'topskin');
+  store.set('settings', settings());
+}
+(function load() {
+  const s = store.get('settings', {});
+  if (s.rules) $('#rules').value = s.rules;
+  if (s.scale) $('#scale').value = s.scale;
+  if (s.speed) $('#speed').value = s.speed;
+  if (s.remove_ads !== undefined) $('#remove_ads').checked = s.remove_ads;
+  if (s.fix_volume !== undefined) $('#fix_volume').checked = s.fix_volume;
+  sync();
+})();
+['rules', 'scale', 'speed', 'remove_ads', 'fix_volume'].forEach(id => $('#' + id).addEventListener('input', sync));
+
+$('#adpick').onclick = () => $('#adfile').click();
+$('#adfile').onchange = e => {
+  customAd = (e.target.files && e.target.files[0]) || null;
+  $('#adname').textContent = customAd ? customAd.name : 'встроенный ggsel winter midroll';
+  $('#adreset').hidden = !customAd;
+};
+$('#adreset').onclick = () => { $('#adfile').value = ''; $('#adfile').onchange({ target: {} }); };
+
+const drop = $('#drop');
+drop.onclick = () => $('#files').click();
+$('#files').onchange = e => { add(e.target.files); e.target.value = ''; };
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => add(e.dataTransfer.files));
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => e.preventDefault());
+window.addEventListener('beforeunload', e => { if (busy) { e.preventDefault(); e.returnValue = ''; } });
+
+function add(files) {
+  [...files].filter(f => f.type.startsWith('video/') || /\.(mp4|mov|m4v|webm|mkv|avi)$/i.test(f.name)).forEach(f => {
+    const job = { id: ++seq, file: f, name: f.name, settings: settings(), ad: customAd,
+                  status: 'queued', progress: 0, stage: 'В очереди' };
+    jobs.push(job);
+    draw(job);
+  });
+  next();
+  GG.getFFmpeg().catch(() => {});
+}
+
+async function next() {
+  if (busy) return;
+  const job = jobs.find(j => j.status === 'queued');
+  if (!job) return;
+  busy = true;
+  job.status = 'working';
+  const t0 = performance.now();
+  try {
+    const r = await GG.processVideo(job.file, job.settings, job.ad, (p, m) => {
+      job.progress = p; job.stage = m; draw(job);
+    });
+    const base = job.name.replace(/\.[^.]+$/, '').replace(/[^\p{L}\p{N} ._-]/gu, '_').slice(0, 80) || 'video';
+    Object.assign(job, { status: 'done', progress: 100, stage: 'Готово', result: r.result,
+      url: URL.createObjectURL(r.blob), preview: r.preview ? URL.createObjectURL(r.preview) : null,
+      outName: base + '_ggsel.mp4', secs: Math.round((performance.now() - t0) / 1000) });
+  } catch (e) {
+    console.error(e);
+    job.status = 'error';
+    job.error = (e && e.message) || String(e);
+    if (/memory|OOM|Aborted/i.test(job.error)) job.error = 'Не хватило памяти браузера. Попробуй на компьютере в Chrome или ролик покороче.\n\n' + job.error;
+  }
+  job.file = null;
+  draw(job);
+  busy = false;
+  next();
+}
+
+const fmt = t => { const m = Math.floor(t / 60), s = (t - m * 60).toFixed(1).replace('.', ','); return m ? `${m}:${s.padStart(4, '0')}` : `${s} с`; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const statusText = { queued: 'в очереди', working: 'обработка', done: 'готово', error: 'ошибка' };
+
+function draw(j) {
+  const box = $('#jobs');
+  box.querySelector('.empty')?.remove();
+  let el = document.getElementById('job-' + j.id);
+  if (!el) { el = document.createElement('div'); el.className = 'card job'; el.id = 'job-' + j.id; box.prepend(el); }
+  let body = '';
+  if (j.status === 'queued' || j.status === 'working') {
+    body = `<div class="bar"><i style="width:${j.progress}%"></i></div><div class="hint">${esc(j.stage)}</div>`;
+  } else if (j.status === 'error') {
+    body = `<div class="err">${esc(j.error)}</div>`;
+  } else {
+    const r = j.result, facts = [];
+    facts.push(r.removed.length ? 'Вырезана чужая реклама: ' + r.removed.map(x => fmt(x[0]) + '–' + fmt(x[1])).join(', ') : 'Чужой рекламы не нашлось');
+    facts.push('Реклама: ' + r.inserted.map(x => fmt(x[0]) + '–' + fmt(x[1])).join(', '));
+    facts.push(`Длина: ${fmt(r.durationOut)} (без рекламы ${fmt(r.durationClean)})`);
+    if (r.gain) facts.push(`Громкость видео поднята на ${r.gain} дБ`);
+    facts.push(`Обработка заняла ${j.secs} с`);
+    body = `<ul class="facts">${facts.map(f => `<li>${esc(f)}</li>`).join('')}${r.warnings.map(w => `<li class="warn">${esc(w)}</li>`).join('')}</ul>
+      ${j.preview ? `<img class="preview" src="${j.preview}" alt="Кадры до, во время и после рекламы">` : ''}
+      <div class="actions">
+        <a class="btn primary" href="${j.url}" download="${esc(j.outName)}">Скачать</a>
+        <button data-play="${j.id}">Посмотреть</button>
+        <button data-del="${j.id}">Убрать</button>
+      </div><div id="play-${j.id}"></div>`;
+  }
+  el.innerHTML = `<div class="job-top"><span class="job-name">${esc(j.name)}</span><span class="status">${statusText[j.status]}</span></div>${body}`;
+}
+$('#jobs').addEventListener('click', e => {
+  const p = e.target.closest('[data-play]'), d = e.target.closest('[data-del]');
+  if (p) {
+    const j = jobs.find(x => x.id == p.dataset.play), box = document.getElementById('play-' + j.id);
+    box.innerHTML = box.innerHTML ? '' : `<video controls playsinline src="${j.url}"></video>`;
+  }
+  if (d) {
+    const j = jobs.find(x => x.id == d.dataset.del);
+    if (j.url) URL.revokeObjectURL(j.url);
+    if (j.preview) URL.revokeObjectURL(j.preview);
+    jobs.splice(jobs.indexOf(j), 1);
+    document.getElementById('job-' + j.id).remove();
+    if (!jobs.length) $('#jobs').innerHTML = '<p class="empty">Пока пусто.</p>';
+  }
+});
+</script>
+</body>
+</html>
