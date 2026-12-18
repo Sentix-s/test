@@ -73,8 +73,9 @@
         <input id="files" type="file" accept="video/*" multiple hidden>
       </div>
       <p class="note">Видео никуда не загружается — всё делается прямо в этом браузере.
-        Лучше с компьютера в Chrome или Edge: на телефоне длинные ролики могут не потянуть.
-        Пока идёт обработка, не закрывай вкладку.</p>
+        Быстрее всего с компьютера в Chrome или Edge.</p>
+      <p class="note" id="phone-note" hidden><b>На телефоне:</b> пока идёт обработка, держи сайт открытым
+        и не сворачивай браузер — iPhone ставит свёрнутые вкладки на паузу, и монтаж замирает.</p>
     </div>
 
     <div class="card">
@@ -115,7 +116,26 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
-let customAd = null, busy = false, seq = 0;
+let customAd = null, busy = false, seq = 0, wakeLock = null, lastProgressAt = 0, hiddenDuringJob = false;
+const isPhone = /iPad|iPhone|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (isPhone) $('#phone-note').hidden = false;
+async function keepAwake(on) {
+  try {
+    if (on && 'wakeLock' in navigator && document.visibilityState === 'visible') wakeLock = await navigator.wakeLock.request('screen');
+    if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => {
+  if (!busy) return;
+  if (document.visibilityState === 'hidden') hiddenDuringJob = true;
+  else { keepAwake(true); lastProgressAt = Date.now(); }
+});
+setInterval(() => {
+  const job = jobs.find(j => j.status === 'working');
+  if (!job || !lastProgressAt) return;
+  const stuck = Date.now() - lastProgressAt > 120000;
+  if (stuck !== !!job.stuck) { job.stuck = stuck; draw(job); }
+}, 5000);
 const jobs = [];
 
 function settings() {
@@ -174,10 +194,14 @@ async function next() {
   if (!job) return;
   busy = true;
   job.status = 'working';
+  hiddenDuringJob = false;
+  lastProgressAt = Date.now();
+  keepAwake(true);
   const t0 = performance.now();
   try {
     const r = await GG.processVideo(job.file, job.settings, job.ad, (p, m) => {
-      job.progress = p; job.stage = m; draw(job);
+      if (p !== job.progress || m !== job.stage) lastProgressAt = Date.now();
+      job.progress = p; job.stage = m; job.stuck = false; draw(job);
     });
     const base = job.name.replace(/\.[^.]+$/, '').replace(/[^\p{L}\p{N} ._-]/gu, '_').slice(0, 80) || 'video';
     Object.assign(job, { status: 'done', progress: 100, stage: 'Готово', result: r.result,
@@ -192,6 +216,7 @@ async function next() {
   job.file = null;
   draw(job);
   busy = false;
+  keepAwake(false);
   next();
 }
 
@@ -207,6 +232,8 @@ function draw(j) {
   let body = '';
   if (j.status === 'queued' || j.status === 'working') {
     body = `<div class="bar"><i style="width:${j.progress}%"></i></div><div class="hint">${esc(j.stage)}</div>`;
+    if (j.stuck) body += `<div class="warn" style="margin-top:8px;font-size:13px">Похоже, обработка застряла${hiddenDuringJob ? ' — браузер сворачивали, и он поставил её на паузу' : ''}.
+      Обнови страницу и закинь видео заново, не сворачивая браузер. Если повторится — открой сайт на компьютере.</div>`;
   } else if (j.status === 'error') {
     body = `<div class="err">${esc(j.error)}</div>`;
   } else {

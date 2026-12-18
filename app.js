@@ -17,9 +17,12 @@ async function getFFmpeg(status) {
       if (ST.logs.length > 4000) ST.logs.splice(0, 2000);
       if (ST.onLog) ST.onLog(message);
     });
-    const mt = self.crossOriginIsolated && typeof SharedArrayBuffer !== 'undefined';
+    // На iPhone/iPad многопоточный движок может зависать в Safari — там берём обычный
+    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    ST.ios = ios;
+    const mt = !ios && self.crossOriginIsolated && typeof SharedArrayBuffer !== 'undefined';
     const base = new URL(mt ? 'core-mt/' : 'core/', location.href).href;
-    status && status(mt ? 'Загружаю видеодвижок (≈30 МБ, один раз)…' : 'Загружаю видеодвижок (медленный режим)…');
+    status && status('Загружаю видеодвижок (≈30 МБ, один раз)…');
     const cfg = { coreURL: base + 'ffmpeg-core.js', wasmURL: base + 'ffmpeg-core.wasm' };
     if (mt) cfg.workerURL = base + 'ffmpeg-core.worker.js';
     await ff.load(cfg);
@@ -459,7 +462,7 @@ async function processVideo(file, settings, adFile, progress) {
     const onTime = t => { if (total > 0) progress(25 + Math.min(70, t / total * 70), 'Монтирую'); };
     await mustRun([...inputs, '-filter_complex', g.join(';'), '-map', '[vout]', '-map', '[aout]',
       '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', String(fps),
-      '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', OUT], msg => {
+      '-c:a', 'aac', '-b:a', '192k', OUT], msg => {
       const m = msg.match(/time=(\d+):(\d+):(\d+(?:\.\d+)?)/);
       if (m) onTime(+m[1] * 3600 + +m[2] * 60 + parseFloat(m[3]));
     }, onTime);
