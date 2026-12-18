@@ -72,6 +72,16 @@ jobs:
           $u = Start-Process "$dir\Uninstall Golosilka.exe" -ArgumentList "/S" -PassThru -Wait
           Start-Sleep 5
           if (Test-Path "$dir\Golosilka.exe") { throw "uninstall left files" }
+      - name: One-line install from Releases, exactly as given to users
+        shell: powershell
+        run: |
+          $ProgressPreference='SilentlyContinue'; $f="$env:TEMP\Golosilka-Setup.exe"; iwr https://github.com/Sentix-s/test/releases/download/golosilka-latest/Golosilka-Setup-1.0.0.exe -OutFile $f -UseBasicParsing; Start-Process $f /S -Wait; $d="$env:LOCALAPPDATA\Programs\Golosilka"; Start-Process powershell -Verb RunAs -Wait -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$d\resources\install-cable.ps1`""; Start-Process "$d\Golosilka.exe"
+          Start-Sleep 10
+          $app = Get-Process Golosilka -ErrorAction SilentlyContinue
+          Get-Content "$env:TEMP\golosilka-cable.log" -ErrorAction SilentlyContinue
+          if (-not $app) { throw "Golosilka did not start" }
+          if (-not (Select-String -Path "$env:TEMP\golosilka-cable.log" -Pattern 'RESULT ok' -Quiet)) { throw "cable step did not report ok" }
+          $app | Stop-Process -Force
       - uses: actions/upload-artifact@v4
         with:
           name: Golosilka
