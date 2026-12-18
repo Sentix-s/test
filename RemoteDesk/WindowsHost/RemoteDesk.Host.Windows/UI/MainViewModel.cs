@@ -168,6 +168,15 @@ public sealed class MainViewModel : ObservableObject
 
     public BitmapSource? QrImage { get => _qrImage; private set => Set(ref _qrImage, value); }
 
+    private string? _webClientUrl;
+
+    /// <summary>Address of the built-in iPhone web client on this Wi-Fi (null if not available).</summary>
+    public string? WebClientUrl { get => _webClientUrl; private set => Set(ref _webClientUrl, value); }
+
+    public string QrCaption => WebClientUrl is null
+        ? "Scan with the RemoteDesk app"
+        : "Scan with the iPhone camera\nor open " + WebClientUrl + " in Safari";
+
     public string Toast { get => _toast; private set => Set(ref _toast, value); }
 
     // ------------------------------------------------------------------ master switch & status
@@ -334,9 +343,20 @@ public sealed class MainViewModel : ObservableObject
     private void RefreshQr()
     {
         var s = _host.SettingsStore.Current;
+        var lan = NetworkInfo.LanAddresses().ToList();
         var link = PairingLink.Build(_host.Identity.DeviceId, _host.Identity.PublicKeyBase64Url, s.DeviceName,
-            NetworkInfo.LanAddresses(), s.LocalSignalingPort, s.InternetAccessEnabled ? s.SignalingServerUrl : null);
-        QrImage = QrCodeRenderer.Render(link);
+            lan, s.LocalSignalingPort, s.InternetAccessEnabled ? s.SignalingServerUrl : null);
+        if (lan.Count > 0 && _host.Runtime.Local.ServesWebClient)
+        {
+            WebClientUrl = $"http://{lan[0]}:{s.LocalSignalingPort}";
+            QrImage = QrCodeRenderer.Render(PairingLink.BuildWebUrl(link, lan[0], s.LocalSignalingPort));
+        }
+        else
+        {
+            WebClientUrl = null;
+            QrImage = QrCodeRenderer.Render(link);
+        }
+        Raise(nameof(QrCaption));
     }
 
     private void RefreshSessions()

@@ -1,0 +1,35 @@
+# Builds the native RemoteDesk iPhone app (unsigned .ipa) on a macOS runner.
+# Manual only: macOS runner minutes are billed at a higher rate than Linux ones.
+# Install the .ipa on your iPhone from your Windows PC with Sideloadly (free Apple ID; re-sign every 7 days)
+# or sign it with your Apple Developer account.
+name: RemoteDesk iOS app
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: RemoteDesk/MobileClient
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build ios --release --no-codesign
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p dist/Payload
+          cp -R build/ios/iphoneos/Runner.app dist/Payload/
+          (cd dist && zip -qr RemoteDesk-unsigned.ipa Payload)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RemoteDesk-iOS-unsigned
+          path: RemoteDesk/MobileClient/dist/RemoteDesk-unsigned.ipa

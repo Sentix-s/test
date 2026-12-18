@@ -2,6 +2,8 @@ using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.StaticFiles;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using RemoteDesk.Host.Core.Core;
@@ -32,6 +34,16 @@ public sealed class LocalSignalingServer : IAsyncDisposable
     }
 
     public int Port { get; private set; }
+
+    /// <summary>
+    /// Folder with the browser build of the mobile client (served at http://&lt;pc&gt;:47800/ so an
+    /// iPhone can use RemoteDesk in Safari without installing an app). Null = not served.
+    /// Defaults to "webclient" next to the executable when that folder exists.
+    /// </summary>
+    public string? WebClientPath { get; set; } =
+        Directory.Exists(Path.Combine(AppContext.BaseDirectory, "webclient")) ? Path.Combine(AppContext.BaseDirectory, "webclient") : null;
+
+    public bool ServesWebClient => WebClientPath is not null && File.Exists(Path.Combine(WebClientPath, "index.html"));
     public bool IsRunning => _app is not null;
 
     public async Task StartAsync(int port, CancellationToken ct = default)
@@ -50,6 +62,7 @@ public sealed class LocalSignalingServer : IAsyncDisposable
         app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(15) });
 
         app.MapGet("/info", () => Results.Json(_info()));
+        if (ServesWebClient) UseWebClient(app, WebClientPath!);
         app.Map(ProtocolConstants.WebSocketPath, async (HttpContext context) =>
         {
             var ip = context.Connection.RemoteIpAddress?.ToString() ?? "?";
@@ -84,6 +97,37 @@ public sealed class LocalSignalingServer : IAsyncDisposable
         if (app is null) return;
         using (var stopCts = new CancellationTokenSource(TimeSpan.FromSeconds(3))) await app.StopAsync(stopCts.Token);
         await app.DisposeAsync();
+    }
+
+    private static void UseWebClient(WebApplication app, string root)
+    {
+        var files = new PhysicalFileProvider(Path.GetFullPath(root));
+        var types = new FileExtensionContentTypeProvider();
+        types.Mappings[".mjs"] = "text/javascript";
+        types.Mappings[".wasm"] = "application/wasm";
+        types.Mappings[".symbols"] = "text/plain";
+        types.Mappings[".webmanifest"] = "application/manifest+json";
+        app.Use(async (context, next) =>
+        {
+            context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+            context.Response.Headers["Referrer-Policy"] = "no-referrer";
+            await next();
+        });
+        app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = files });
+        app.UseStaticFiles(new StaticFileOptions
+        {
+            FileProvider = files,
+            ContentTypeProvider = types,
+            OnPrepareResponse = ctx =>
+            {
+                // The entry files must not be cached so an updated host updates the client too.
+                var name = ctx.File.Name;
+                ctx.Context.Response.Headers.CacheControl =
+                    name is "index.html" or "flutter_bootstrap.js" or "version.json" or "manifest.json" or "main.dart.js"
+                        ? "no-cache"
+                        : "public, max-age=3600";
+            },
+        });
     }
 
     private bool AllowAttempt(string ip)

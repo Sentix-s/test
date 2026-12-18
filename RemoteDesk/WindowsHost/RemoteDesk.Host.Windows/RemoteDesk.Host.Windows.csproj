@@ -12,6 +12,8 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <!-- WPF owns DPI awareness via app.manifest (PerMonitorV2); the WinForms analyzer does not apply -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
     <SelfContained>false</SelfContained>
     <!-- WinForms is only used for the tray icon; avoid ambiguous type names with WPF. -->
     <ImplicitUsings>disable</ImplicitUsings>
@@ -31,5 +33,7 @@
   <ItemGroup>
     <!-- FFmpeg 6.1 shared DLLs (avcodec-60.dll, ...) fetched by scripts\fetch-ffmpeg.ps1 -->
     <None Include="ffmpeg\*.dll" CopyToOutputDirectory="PreserveNewest" LinkBase="ffmpeg" Condition="Exists('ffmpeg')" />
+    <!-- Browser build of the mobile client, served at http://<pc>:47800/ (scripts/update-webclient.sh) -->
+    <None Include="webclient\**\*" CopyToOutputDirectory="PreserveNewest" LinkBase="webclient" />
   </ItemGroup>
 </Project>

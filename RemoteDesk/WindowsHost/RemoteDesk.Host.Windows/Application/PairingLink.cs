@@ -25,4 +25,12 @@ public static class PairingLink
         if (!string.IsNullOrWhiteSpace(signalingUrl)) parts.Add("s=" + Uri.EscapeDataString(signalingUrl.Trim()));
         return "remotedesk://pair?" + string.Join("&", parts);
     }
+
+    /// <summary>
+    /// The QR code content: an http:// address of this PC's built-in web client carrying the
+    /// pairing link. The iPhone camera opens it in Safari (no app install needed); the native
+    /// app reads the embedded remotedesk:// link from the "pair" parameter.
+    /// </summary>
+    public static string BuildWebUrl(string pairingLink, string lanAddress, int port) =>
+        $"http://{lanAddress}:{port}/?pair={Uri.EscapeDataString(pairingLink)}";
 }

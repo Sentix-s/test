@@ -8,3 +8,5 @@ dist/
 WindowsHost/RemoteDesk.Host.Windows/ffmpeg/
 Tests/e2e/node_modules/
 Tests/e2e/e2e-results.json
+Tests/e2e/flutter-e2e-results.json
+Tests/e2e/screenshots/

@@ -59,6 +59,7 @@ runtime.Sessions.SessionsChanged += () =>
     foreach (var s in runtime.Sessions.Sessions) Emit(new { evt = "session", id = s.Id, state = s.State.ToString(), client = s.ClientName, via = s.Via });
 };
 runtime.Internet.StatusChanged += () => Emit(new { evt = "internet", status = runtime.Internet.Status.ToString(), detail = runtime.Internet.StatusDetail });
+if (opts.TryGetValue("webclient", out var webRoot)) runtime.Local.WebClientPath = webRoot;
 await runtime.ApplyAsync(settings);
 Emit(new { evt = "ready", hostId = identity.DeviceId, hostKey = identity.PublicKeyBase64Url, port });
 
