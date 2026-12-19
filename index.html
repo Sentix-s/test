@@ -54,6 +54,10 @@
   .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
   video { width:100%; max-height:70vh; margin-top:10px; border-radius:8px; background:#000; }
   .empty { color:var(--muted); }
+  #readyBtn { margin-left:auto; }
+  #readyBtn b { background:var(--accent); color:var(--accent-ink); border-radius:999px; padding:0 7px; font-size:13px; }
+  .ready-date { font-size:13px; color:var(--muted); }
+  .save-hint { font-size:13px; color:var(--muted); margin-top:6px; }
 </style>
 </head>
 <body>
@@ -61,6 +65,7 @@
   <header>
     <h1><b>ggsel</b> Монтажёр</h1>
     <p>Закинь видео — реклама встанет по регламенту сама.</p>
+    <button id="readyBtn" type="button">Готовые <b id="readyCount" hidden>0</b></button>
   </header>
 
   <div class="grid">
@@ -108,12 +113,17 @@
 
   <h2>Очередь</h2>
   <div id="jobs"><p class="empty">Пока пусто.</p></div>
+
+  <h2 id="ready">Готовые</h2>
+  <div id="readyList"><p class="empty">Здесь появятся смонтированные видео. Они сохраняются, даже если закрыть сайт.</p></div>
 </div>
 
 <script src="ffmpeg/ffmpeg.js"></script>
 <script src="app.js"></script>
 <script>
 const $ = s => document.querySelector(s);
+const fmt = t => { const m = Math.floor(t / 60), s = (t - m * 60).toFixed(1).replace('.', ','); return m ? `${m}:${s.padStart(4, '0')}` : `${s} с`; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -121,6 +131,102 @@ const store = {
 let customAd = null, busy = false, seq = 0, wakeLock = null, lastProgressAt = 0, hiddenDuringJob = false;
 const isPhone = /iPad|iPhone|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 if (isPhone) $('#phone-note').hidden = false;
+
+// ---------- «Готовые»: хранятся в браузере (IndexedDB), не пропадают после закрытия
+const DB = {
+  p: null,
+  open() {
+    if (!this.p) this.p = new Promise((res, rej) => {
+      const r = indexedDB.open('ggsel', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('videos', { keyPath: 'id' });
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+    return this.p;
+  },
+  async tx(mode, fn) {
+    const db = await this.open();
+    return new Promise((res, rej) => {
+      const t = db.transaction('videos', mode), req = fn(t.objectStore('videos'));
+      t.oncomplete = () => res(req && req.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+    });
+  },
+  put(v) { return this.tx('readwrite', s => s.put(v)); },
+  all() { return this.tx('readonly', s => s.getAll()); },
+  del(id) { return this.tx('readwrite', s => s.delete(id)); },
+};
+const ready = [];
+const canShareFiles = (() => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([''], 'a.mp4', { type: 'video/mp4' })] })); } catch (e) { return false; } })();
+const useShare = isPhone && canShareFiles;
+
+function addReady(rec, persisted) {
+  const item = { ...rec, persisted,
+    file: new File([rec.blob], rec.name, { type: 'video/mp4' }),
+    url: URL.createObjectURL(rec.blob), purl: rec.preview ? URL.createObjectURL(rec.preview) : null };
+  ready.unshift(item);
+  drawReady();
+}
+function drawReady() {
+  const box = $('#readyList');
+  $('#readyCount').textContent = ready.length;
+  $('#readyCount').hidden = !ready.length;
+  if (!ready.length) { box.innerHTML = '<p class="empty">Здесь появятся смонтированные видео. Они сохраняются, даже если закрыть сайт.</p>'; return; }
+  box.innerHTML = ready.map(it => {
+    const r = it.result, facts = [];
+    facts.push('Реклама: ' + r.inserted.map(x => fmt(x[0]) + '–' + fmt(x[1])).join(', '));
+    if (r.removed.length) facts.push('Вырезана чужая реклама: ' + r.removed.map(x => fmt(x[0]) + '–' + fmt(x[1])).join(', '));
+    facts.push('Длина: ' + fmt(r.durationOut));
+    const warns = (r.warnings || []).map(w => `<li class="warn">${esc(w)}</li>`).join('');
+    const d = new Date(it.date);
+    return `<div class="card job" data-id="${it.id}">
+      <div class="job-top"><span class="job-name">${esc(it.name)}</span>
+        <span class="ready-date">${d.toLocaleDateString('ru-RU')} ${d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</span></div>
+      <ul class="facts">${facts.map(f => `<li>${esc(f)}</li>`).join('')}${warns}</ul>
+      ${it.purl ? `<img class="preview" src="${it.purl}" alt="Кадры до, во время и после рекламы">` : ''}
+      <div class="actions">
+        <button class="primary" data-save="${it.id}">${useShare ? 'Сохранить в Фото' : 'Скачать'}</button>
+        <button data-rplay="${it.id}">Посмотреть</button>
+        <button data-rdel="${it.id}">Удалить</button>
+      </div>
+      ${useShare ? '<div class="save-hint">В открывшемся меню нажми «Сохранить видео» — ролик появится в «Фото».</div>' : ''}
+      ${it.persisted ? '' : '<div class="save-hint warn">Не хватило места в браузере: это видео пропадёт после закрытия сайта — сохрани его сейчас.</div>'}
+      <div id="rplay-${it.id}"></div></div>`;
+  }).join('');
+}
+function download(it) {
+  const a = document.createElement('a');
+  a.href = it.url; a.download = it.name;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+$('#readyList').addEventListener('click', async e => {
+  const s = e.target.closest('[data-save]'), p = e.target.closest('[data-rplay]'), d = e.target.closest('[data-rdel]');
+  if (s) {
+    const it = ready.find(x => x.id === s.dataset.save);
+    if (useShare) {
+      try { await navigator.share({ files: [it.file] }); }
+      catch (err) { if (err && err.name !== 'AbortError') download(it); }
+    } else download(it);
+  }
+  if (p) {
+    const box = document.getElementById('rplay-' + p.dataset.rplay), it = ready.find(x => x.id === p.dataset.rplay);
+    box.innerHTML = box.innerHTML ? '' : `<video controls playsinline src="${it.url}"></video>`;
+  }
+  if (d) {
+    const it = ready.find(x => x.id === d.dataset.rdel);
+    if (!confirm('Удалить «' + it.name + '» из готовых?')) return;
+    ready.splice(ready.indexOf(it), 1);
+    URL.revokeObjectURL(it.url); if (it.purl) URL.revokeObjectURL(it.purl);
+    DB.del(it.id).catch(() => {});
+    drawReady();
+  }
+});
+$('#readyBtn').onclick = () => document.getElementById('ready').scrollIntoView({ behavior: 'smooth' });
+(async () => {
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  try {
+    const all = (await DB.all()) || [];
+    all.sort((a, b) => a.date - b.date).forEach(rec => addReady(rec, true));
+  } catch (e) {}
+})();
 async function keepAwake(on) {
   try {
     if (on && 'wakeLock' in navigator && document.visibilityState === 'visible') wakeLock = await navigator.wakeLock.request('screen');
@@ -206,9 +312,12 @@ async function next() {
       job.progress = p; job.stage = m; job.stuck = false; draw(job);
     });
     const base = job.name.replace(/\.[^.]+$/, '').replace(/[^\p{L}\p{N} ._-]/gu, '_').slice(0, 80) || 'video';
-    Object.assign(job, { status: 'done', progress: 100, stage: 'Готово', result: r.result,
-      url: URL.createObjectURL(r.blob), preview: r.preview ? URL.createObjectURL(r.preview) : null,
-      outName: base + '_ggsel.mp4', secs: Math.round((performance.now() - t0) / 1000) });
+    const rec = { id: Date.now().toString(36) + '_' + job.id, name: base + '_ggsel.mp4', date: Date.now(),
+                  result: r.result, blob: r.blob, preview: r.preview || null };
+    let persisted = true;
+    try { await DB.put(rec); } catch (e) { persisted = false; }
+    addReady(rec, persisted);
+    job.status = 'done';
   } catch (e) {
     console.error(e);
     job.status = 'error';
@@ -216,14 +325,17 @@ async function next() {
     if (/memory|OOM|Aborted/i.test(job.error)) job.error = 'Не хватило памяти браузера. Попробуй на компьютере в Chrome или ролик покороче.\n\n' + job.error;
   }
   job.file = null;
-  draw(job);
+  if (job.status === 'done') {
+    jobs.splice(jobs.indexOf(job), 1);
+    document.getElementById('job-' + job.id)?.remove();
+    if (!jobs.length) $('#jobs').innerHTML = '<p class="empty">Пока пусто.</p>';
+    document.getElementById('ready').scrollIntoView({ behavior: 'smooth' });
+  } else draw(job);
   busy = false;
   keepAwake(false);
   next();
 }
 
-const fmt = t => { const m = Math.floor(t / 60), s = (t - m * 60).toFixed(1).replace('.', ','); return m ? `${m}:${s.padStart(4, '0')}` : `${s} с`; };
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const statusText = { queued: 'в очереди', working: 'обработка', done: 'готово', error: 'ошибка' };
 
 function draw(j) {
